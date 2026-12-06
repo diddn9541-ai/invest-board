@@ -542,7 +542,17 @@
     render();
 
     if ("serviceWorker" in navigator) {
-      const reg = () => navigator.serviceWorker.register("./sw.js").catch(() => {});
+      // 새 버전 배포 시 설치된 앱도 자동으로 새로고침(한 번만)
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (reloaded) return; reloaded = true; location.reload();
+      });
+      const reg = () => navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then((r) => {
+        r.update().catch(() => {});
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") r.update().catch(() => {});
+        });
+      }).catch(() => {});
       if (document.readyState === "complete") reg();
       else window.addEventListener("load", reg);
     }
