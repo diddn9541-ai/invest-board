@@ -4,7 +4,7 @@
    - notes[]   : 위키형 노트. 같은 주제는 새 글 대신 versions[] 에 버전을 추가
        { id, type: ticker|study|calendar|review|goal, title, tags[], updated, paras[](본문 평문), sections[]|terms[]|items[](원문 보존), versions[{v,date,change,by}], related[] }
    - type=goal 노트는 goals[]{id,title,category,due(YYYY-MM-DD, KST),due_label,confirmed,status(대기|진행|완료),result,why,good,bad,source{label,url}} 를 가지며 '목표' 탭에 체크리스트로 보입니다.
-   - reads[] : 읽을거리 카드. {date(KST 노출일), published, title, url(https), source, lang(ko|en), topic, summary, why, minutes, note, title_ko(영어 글의 한국어 제목), ko_points[3~5줄 한국어 정리, 영어 글은 필수]}. 아침글 아래 '오늘의 읽을거리'와 '읽을거리' 탭에 보입니다. reads 가 없어도 동작합니다.
+   - reads[] : 읽을거리 카드. {date(KST 노출일), published, title, url(https), source, lang(ko|en), topic, summary, why, minutes, note, kind(분석|인터뷰|스레드|리포트|편지|에세이|블로그), insight(핵심 통찰 한 줄, 필수), title_ko(영어 글의 한국어 제목), ko_points[3~5줄 한국어 정리, 영어 글은 필수]}. 아침글 아래 '오늘의 읽을거리'와 '읽을거리' 탭에 보입니다. reads 가 없어도 동작합니다.
    - 예전 키 issues/tickers/study/calendar/bots/org 는 호환용으로 그대로 둡니다. notes 가 없으면 tickers/study 로 노트를 만듭니다. */
 (function () {
   "use strict";
@@ -332,9 +332,10 @@
         : `<a class="r-title" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`;
     const link = en ? `<p class="r-open"><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a></p>` : "";
     return `<li class="read${en ? " is-en" : ""}">
-      <div class="r-top"><span class="r-topic">${esc(x.topic || "")}</span>${badge}</div>
+      <div class="r-top"><span class="r-topic">${esc(x.topic || "")}</span>${x.kind ? `<span class="r-kind">${esc(x.kind)}</span>` : ""}${badge}</div>
       ${head}
       <div class="r-meta">${meta}</div>
+      ${x.insight ? `<p class="r-insight"><span class="k">핵심 통찰</span>${esc(x.insight)}</p>` : ""}
       ${x.summary ? `<p class="r-sum">${esc(x.summary)}</p>` : ""}
       ${koBlock}
       ${x.why ? `<p class="r-why"><span class="k">왜 읽나</span>${esc(x.why)}</p>` : ""}
@@ -366,7 +367,7 @@
     days.sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
     const today = todayKst();
     return `
-      <div class="g-intro"><p>AI 업계가 어떻게 움직이는지 이해하는 데 도움이 되는 글을 매일 3~5편 골라 둡니다. 날짜별로 최신순이며, 링크는 새 창으로 열립니다. 투자 조언이 아닙니다.</p></div>
+      <div class="g-intro"><p>뉴스 기사가 아니라, AI 업계의 흐름과 새 트렌드를 꿰뚫어 보게 해 주는 에세이·인터뷰·분석·리포트를 골라 둡니다. 영어 글은 한국어 정리를 함께 적었어요. 날짜별로 최신순이며, 링크는 새 창으로 열립니다. 투자 조언이 아닙니다.</p></div>
       <input class="search" id="search" type="search" placeholder="검색" value="${esc(ui.query)}" autocomplete="off" />
       ${topics.length > 2 ? `<div class="tags">${topics.map((t) => `<a href="javascript:void 0" data-tag="${esc(t)}" class="${t === ui.tag ? "on" : ""}">${t === "전체" ? "전체" : "#" + esc(t)}</a> `).join("")}</div>` : ""}
       ${days
