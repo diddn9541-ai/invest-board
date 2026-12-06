@@ -2,9 +2,9 @@
  "meta": {
   "title": "누적형 투자 게시판",
   "summary": "매일 아침 한 편씩 쌓이는 투자 게시판입니다. 오늘의 글을 읽고, 종목별 노트와 공부 노트에서 판단이 어떻게 바뀌어 왔는지 복습합니다.",
-  "updated": "2026-12-06T05:37",
+  "updated": "2026-12-06T18:49",
   "disclaimer": "봇들의 기록을 모아 정리한 것입니다. 투자 조언이 아닙니다.",
-  "schema": "v2: issues(날짜별 아침글, 최신순) + notes(위키형 노트: 종목/공부/일정, versions 로 버전 누적). tickers/study/calendar 는 예전 구조 호환용."
+  "schema": "v3: issues(날짜별 아침글, 최신순) + notes(위키형 노트: 종목/공부/일정/복기/목표, versions 로 버전 누적). 목표(type=goal) 노트는 goals[]{id,title,category,due,due_label,confirmed,status(대기/진행/완료),result,why,good,bad,source{label,url}} 를 가지며 '목표' 탭에 체크리스트로 보임. tickers/study/calendar 는 예전 구조 호환용."
  },
  "issues": [
   {
@@ -1899,6 +1899,291 @@
     "note-nbis",
     "note-iren",
     "note-crwv"
+   ]
+  },
+  {
+   "id": "note-goals",
+   "type": "goal",
+   "title": "할 일·목표: AI 업계 핵심 확인 목록",
+   "tags": [
+    "목표",
+    "AI 업계"
+   ],
+   "updated": "2026-12-06",
+   "paras": [
+    "앞으로 꼭 확인할 AI 업계 사항을 할 일·목표로 모았습니다. 날짜가 가까운 순서로 보이고, 끝난 항목은 맨 아래에 접어 둡니다.",
+    "항목마다 무엇을 볼지, 왜 보는지, 어떤 결과가 좋은 신호이고 나쁜 신호인지 적었습니다. 날짜를 공식 발표로 확인하지 못한 것은 '미확정'으로 표시했습니다.",
+    "분석을 위한 확인 목록이며 투자 조언이 아닙니다. 결과가 나오면 상태와 결과 문장을 고치겠습니다."
+   ],
+   "goals": [
+    {
+     "id": "g-fomc-1210",
+     "title": "FOMC 금리 결정과 12월 전망표(점도표) 확인",
+     "category": "거시",
+     "due": "2026-12-10",
+     "due_label": "12/10(목) 04:00 KST (미국 12/9 오후 2시 발표)",
+     "confirmed": true,
+     "status": "진행",
+     "result": "",
+     "why": "금리가 오르면 네오클라우드와 AI 데이터센터의 돈 빌리는 비용이 같이 올라서 봅니다.",
+     "good": "금리 인상이 없거나, 인상해도 '앞으로는 쉬어 간다'는 말이 나오면 조달 부담이 덜해집니다.",
+     "bad": "시장이 예상한 25bp 인상보다 크게 올리거나, 추가 인상을 예고하면 조달 부담이 커집니다. (선물시장은 25bp 인상을 90% 넘게 가격에 반영 중)",
+     "source": {
+      "label": "FOMC 일정(12/8~9)과 CME 인상 확률",
+      "url": "https://www.cmegroup.com/videos/2026/12/04/a-94-6-hike-probability-sets-the-stage-for-the-fed-and-cpi-12-.html"
+     }
+    },
+    {
+     "id": "g-broadcom-1210",
+     "title": "Broadcom 4분기 실적과 AI 반도체 매출 전망 확인",
+     "category": "AI 업계",
+     "due": "2026-12-10",
+     "due_label": "12/10(목) 아침 6~7시경 KST (미국 12/9 장 마감 후)",
+     "confirmed": true,
+     "status": "대기",
+     "result": "",
+     "why": "AI 반도체 수요가 실제로 이어지는지 가장 빨리 보여 주는 실적 중 하나입니다.",
+     "good": "AI 반도체 매출이 늘고, 다음 분기 전망도 위로 올리거나 유지하면 수요가 이어진다는 신호입니다.",
+     "bad": "AI 매출 전망을 낮추거나 성장이 눈에 띄게 꺾이면 수요 둔화 신호입니다.",
+     "source": {
+      "label": "Broadcom 실적 발표 공지",
+      "url": "https://investors.broadcom.com/news-releases/news-release-details/broadcom-inc-announce-fourth-quarter-and-fiscal-year-2026"
+     }
+    },
+    {
+     "id": "g-oracle-1215",
+     "title": "Oracle 2분기 실적: 수주잔고와 빚 부담 확인",
+     "category": "네오클라우드",
+     "due": "2026-12-15",
+     "due_label": "12/15(화) 아침 KST (미국 12/14 장 마감 후)",
+     "confirmed": true,
+     "status": "대기",
+     "result": "",
+     "why": "AI 클라우드 고객 쪽 주문이 얼마나 늘었는지, 그리고 빚으로 버티는 구조가 안전한지 볼 수 있습니다. 신용 위험 지표(CDS)가 사상 최고 수준이라 더 중요합니다.",
+     "good": "수주잔고(약 $664B)가 계속 늘고, 투자 자금을 어떻게 마련할지 계획이 분명하면 좋은 신호입니다.",
+     "bad": "수주잔고 증가가 둔해지거나, 투자·차입이 더 커져 신용 위험 지표가 또 오르면 나쁜 신호입니다.",
+     "source": {
+      "label": "Oracle 실적 발표일(공식 IR)",
+      "url": "https://investor.oracle.com/faq/default.aspx?LanguageId=1"
+     }
+    },
+    {
+     "id": "g-micron-1218",
+     "title": "Micron 1분기 실적: 메모리(HBM) 가격이 버티는지 확인",
+     "category": "AI 업계",
+     "due": "2026-12-18",
+     "due_label": "12/18(금) 아침 6시경 KST (미국 12/17 장 마감 후)",
+     "confirmed": true,
+     "status": "대기",
+     "result": "",
+     "why": "AI 서버에 들어가는 고대역폭 메모리(HBM)가 계속 모자란지, 가격이 내려가기 시작했는지 보입니다.",
+     "good": "회사가 '바닥'이라고 말한 총마진 약 86.25% 이상이고 다음 분기 전망도 비슷하면 가격이 버티는 신호입니다.",
+     "bad": "총마진이 그 아래로 내려가거나 다음 분기 전망이 낮으면 가격 상승세가 꺾이는 신호입니다. (일회성 비용 약 $1B가 섞여 있어 한 분기로 단정하긴 어렵습니다)",
+     "source": {
+      "label": "Micron 실적 발표 공지(12/17)",
+      "url": "https://investors.micron.com/news/press-release/2026/Micron-Technology-to-Report-Fiscal-First-Quarter-Results-on-December-17-2026/"
+     }
+    },
+    {
+     "id": "g-gpu-rent",
+     "title": "GPU 임대료 하락이 이어지는지 확인 (11월 말 30~40% 하락 보도 후속)",
+     "category": "네오클라우드",
+     "due": "2026-12-31",
+     "due_label": "12월 중 계속 확인 (뚜렷한 발표일 없음, 미확정)",
+     "confirmed": false,
+     "status": "진행",
+     "result": "",
+     "why": "임대료가 떨어지면 GPU를 빌려주는 회사의 매출과 빚 상환 계산이 흔들립니다.",
+     "good": "추가 하락이 멈추고 신형 GPU 임대 계약 가격이 안정되면 좋은 신호입니다.",
+     "bad": "하락이 이어지거나 계약 취소·재고 증가 보도가 더 나오면 나쁜 신호입니다. 이 수치는 익명 업체 임원 1명을 인용한 보도(The Information)라 매체마다 20~40%로 다르고, 다른 자료로 확인되기 전까지는 참고용입니다.",
+     "source": {
+      "label": "The Information 보도 정리(Benzinga, 11/30)",
+      "url": "https://www.benzinga.com/markets/tech/26/11/63732676/michael-burry-nvidia-gpu-rental-prices-drop-the-information-report"
+     }
+    },
+    {
+     "id": "g-nvidia-probe",
+     "title": "Nvidia 수출통제 조사와 12월 의회 출석 결과 확인",
+     "category": "AI 업계",
+     "due": "2026-12-31",
+     "due_label": "12월 중 의회 출석 2회 예정 (정확한 날짜 미확정)",
+     "confirmed": false,
+     "status": "진행",
+     "result": "",
+     "why": "젠슨 황이 11/23 CEO로 복귀했지만 회사 내부 조사, 캘리포니아 법무부 조사, 의회 질의가 이어집니다. 중국 수출 문제가 어떻게 정리되는지가 AI 칩 공급 전체에 영향을 줍니다.",
+     "good": "조사에서 큰 위반이 나오지 않고 의회 질의가 무난히 지나가면 불확실성이 줄어듭니다.",
+     "bad": "위반 결론이 나오거나 수출 규제가 더 강해지면 리더십 문제가 다시 불거지고 중국 매출 불확실성도 커집니다. (11/19에 원격 접속 수출 규제가 새로 나왔고 중국 H200 판매는 중단된 상태입니다)",
+     "source": {
+      "label": "CNBC, 황 복귀 후에도 조사는 계속(11/24)",
+      "url": "https://www.cnbc.com/2026/11/24/nvidia-jensen-huang-ceo-return.html"
+     }
+    },
+    {
+     "id": "g-openai-round",
+     "title": "OpenAI 투자 라운드 마감 여부와 상장 일정 확인",
+     "category": "AI 업계",
+     "due": "2026-12-31",
+     "due_label": "연말까지 마감 여부 확인 (미확정). 상장은 2027년 상반기로 연기 보도",
+     "confirmed": false,
+     "status": "진행",
+     "result": "",
+     "why": "OpenAI는 올해 약 $45B를 쓰는 것으로 보도되었고, 돈을 못 구하면 컴퓨터 구매 약속을 지키기 어려워질 수 있습니다.",
+     "good": "최대 $20B 규모 라운드가 큰 가격 인하 없이 마감되면 자금 걱정이 줄어듭니다.",
+     "bad": "마감이 계속 미뤄지거나 기업가치를 더 낮추면 자금 압박 신호입니다. (대부분 언론 보도이며 회사가 확인한 숫자는 아닙니다)",
+     "source": {
+      "label": "CoinDesk, OpenAI 라운드 난항(12/1)",
+      "url": "https://www.coindesk.com/markets/2026/12/01/openai-struggles-to-close-usd20-billion-round-after-cutting-valuation"
+     }
+    },
+    {
+     "id": "g-spacexai-gpu",
+     "title": "SpaceXAI GPU 수가 연말 목표(144만 장)에 닿는지 확인",
+     "category": "AI 업계",
+     "due": "2026-12-31",
+     "due_label": "12/31까지 (머스크 본인이 밝힌 목표, 달성 확인은 미확정)",
+     "confirmed": false,
+     "status": "진행",
+     "result": "",
+     "why": "Grok 모델 실력을 올리려면 컴퓨터가 먼저 있어야 합니다. 지금 약 78만 장이고 12월까지 66만 장을 더 넣겠다고 했지만 '운이 좋으면'이라는 단서가 붙었습니다.",
+     "good": "회사 발표나 머스크 게시물로 목표에 가까운 수치가 확인되면 좋은 신호입니다.",
+     "bad": "목표를 크게 못 채우거나 일정을 다시 미루면 나쁜 신호입니다. 현재 숫자는 머스크 본인 발표이고 독립 검증은 없습니다.",
+     "source": {
+      "label": "Tom's Hardware, 66만 장 추가 계획",
+      "url": "https://www.tomshardware.com/tech-industry/data-centers/elon-musks-spacexai-to-add-another-660-000-ai-gpus-this-year-nearing-a-total-of-1-44-million-in-operation-firm-is-building-1-2-gigawatt-power-plant-to-bring-systems-fully-online"
+     }
+    },
+    {
+     "id": "g-us-jobs-0108",
+     "title": "미국 12월 고용 발표 확인 (11월 -6천 명 뒤 흐름)",
+     "category": "거시",
+     "due": "2027-01-08",
+     "due_label": "2027-01-08(금) 22:30 KST",
+     "confirmed": true,
+     "status": "대기",
+     "result": "",
+     "why": "고용이 약해지면 금리 경로가 바뀌고, 그만큼 AI 투자 자금 비용도 달라집니다.",
+     "good": "고용이 다시 늘면서 물가 부담도 크지 않으면 금리 걱정이 덜해집니다.",
+     "bad": "고용이 또 줄어드는데 금리는 오르는 조합이면 경기와 자금 조달 모두 부담입니다.",
+     "source": {
+      "label": "미국 노동통계국 발표 일정",
+      "url": "https://www.bls.gov/schedule/news_release/empsit.htm"
+     }
+    },
+    {
+     "id": "g-iren-arr",
+     "title": "IREN Horizon 3·4 완공과 연 매출 $4B 목표 일정 확인 (회사 체크포인트)",
+     "category": "네오클라우드",
+     "due": "2027-02-28",
+     "due_label": "2027년 1월(회사 목표)~2월 말 (밀릴 수 있음, 미확정)",
+     "confirmed": false,
+     "status": "대기",
+     "result": "",
+     "why": "MS와 맺은 장기 계약 설비가 제때 완공되는지 보는 대표적인 체크포인트입니다. 회사는 이미 일정이 1월에서 2월로 밀릴 수 있다고 밝혔습니다.",
+     "good": "2027년 1분기 안에 완공되고 연 환산 매출 $4B 이상이 확인되면 일정 안에 들어온 것입니다.",
+     "bad": "2분기 이후로 밀리거나, 지연된 매출을 메우려고 대량 주식 발행이나 비싼 빚을 쓰면 부담 신호입니다.",
+     "source": {
+      "label": "IREN 2027 회계연도 1분기 실적 발표",
+      "url": "https://iren.gcs-web.com/news-releases/news-release-details/iren-reports-q1-fy27-results"
+     }
+    },
+    {
+     "id": "g-bigtech-capex",
+     "title": "빅테크 2027년 설비투자(capex) 가이던스 확인",
+     "category": "AI 업계",
+     "due": "2027-02-10",
+     "due_label": "2027년 1월 말~2월 초 4분기 실적 시기 (회사별 날짜 미확정)",
+     "confirmed": false,
+     "status": "대기",
+     "result": "",
+     "why": "AI 데이터센터 수요의 가장 큰 뿌리는 큰 클라우드 회사들의 투자 계획입니다. 지금 2026년 가이던스는 합쳐서 약 $730B, 2027년 시장 예상은 약 $934B입니다(예상은 회사 발표가 아님).",
+     "good": "2027년 투자 계획이 시장 예상 수준이거나 그 이상이면 수요가 이어진다는 신호입니다.",
+     "bad": "투자 계획을 줄이거나 '속도를 늦춘다'는 말이 나오면 AI 인프라 전체 수요에 부담입니다.",
+     "source": {
+      "label": "빅4 capex 추적표",
+      "url": "https://valueaddvc.com/ai-buildout-tracker"
+     }
+    },
+    {
+     "id": "g-google-share",
+     "title": "Google 기업용 API 점유율(9%) 반등과 Gemini 4 가격($4/$20) 유지 확인",
+     "category": "AI 업계",
+     "due": "2027-02-10",
+     "due_label": "알파벳 4분기 실적 시기(2027년 1월 말~2월 초)와 다음 Menlo 보고서 (날짜 미확정)",
+     "confirmed": false,
+     "status": "대기",
+     "result": "",
+     "why": "구글은 가장 돈이 많은 회사지만 기업 시장 점유율이 Menlo 보고서 기준 지난해 21%에서 이번 11월 9%로 떨어졌습니다. 반등하면 가격 경쟁이 시작될 수 있습니다.",
+     "good": "점유율이 오르고 Gemini 4 최상위 모델 가격이 지금처럼 유지되면 가격 전쟁 없이 실력 경쟁이 이어지는 그림입니다.",
+     "bad": "점유율이 오르면서 가격을 크게 내리면 진짜 가격 전쟁이 시작됐다는 신호입니다. 적자가 큰 회사부터 부담이 커집니다.",
+     "source": {
+      "label": "Menlo Ventures 기업 AI 보고서(11월)",
+      "url": "https://menlovc.com/wp-content/uploads/2026/11/menlo_ventures_enterprise_ai_report-2026-110326.pdf"
+     }
+    },
+    {
+     "id": "g-anthropic-runrate",
+     "title": "Anthropic 첫 실적 발표: 연환산 매출이 $81B를 넘었는지 확인",
+     "category": "AI 업계",
+     "due": "2027-03-31",
+     "due_label": "2027년 2월 하순 예상, 늦어도 3/31 (회사가 날짜 미발표, 미확정)",
+     "confirmed": false,
+     "status": "대기",
+     "result": "",
+     "why": "상장 뒤 첫 성적표입니다. 컴퓨터 구매 약속이 약 $901B로 매출보다 훨씬 커서, 매출이 계속 빠르게 크는지가 핵심입니다.",
+     "good": "연환산 매출이 $81B(10/31 기준)보다 뚜렷하게 늘고 영업 손익이 개선되거나 흑자를 이어 가면 좋은 신호입니다.",
+     "bad": "성장이 눈에 띄게 느려지거나 적자가 커지면 약속한 컴퓨터 비용을 감당하기 어렵다는 신호입니다.",
+     "source": {
+      "label": "Anthropic 상장 팩트시트",
+      "url": "https://ipo.anthropic.com/documents/us/factsheet.pdf"
+     }
+    },
+    {
+     "id": "g-grok-next",
+     "title": "Grok 다음 모델의 코딩 점수가 50점을 넘는지 확인 (현재 42점)",
+     "category": "AI 업계",
+     "due": "2027-04-30",
+     "due_label": "2027년 2~4월로 외부 예상 (공식 일정 없음, 미확정)",
+     "confirmed": false,
+     "status": "대기",
+     "result": "",
+     "why": "Grok이 Cursor(현재 Grok Build)를 사서 얻은 유통망을 살리려면 자기 모델 실력이 올라와야 합니다. 지금 코딩 에이전트 점수는 Claude 58, Codex 53, Grok Build 42입니다.",
+     "good": "다음 모델(Grok 5로 알려짐)이 독립 평가에서 50점을 넘으면 따라잡는 신호입니다.",
+     "bad": "출시가 계속 밀리거나 점수가 그대로이면 '남의 모델을 대신 팔아 주는 가게'에 머물 수 있습니다.",
+     "source": {
+      "label": "Artificial Analysis 코딩 에이전트 비교",
+      "url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-grok-build"
+     }
+    },
+    {
+     "id": "g-nvidia-ceo",
+     "title": "Nvidia 후임 CEO 선정 확인",
+     "category": "AI 업계",
+     "due": "2026-11-23",
+     "due_label": "2026-11-23 종료",
+     "confirmed": true,
+     "status": "완료",
+     "result": "후임을 뽑지 않았습니다. 11/12에 사임한 젠슨 황이 11/23 이사회 만장일치로 CEO에 복귀했고, 이 항목은 더 확인할 것이 없어 닫습니다. 남은 조사는 위의 '수출통제 조사' 항목에서 봅니다.",
+     "why": "AI 칩 1위 회사의 리더십 문제는 AI 업계 전체에 영향을 줍니다.",
+     "good": "리더십이 안정되면 좋은 신호입니다.",
+     "bad": "조사 결과에 따라 리더십 문제가 다시 열리면 나쁜 신호입니다.",
+     "source": {
+      "label": "Nvidia 공식 발표: 황 CEO 복귀(11/23)",
+      "url": "https://nvidianews.nvidia.com/news/nvidia-board-reinstates-jensen-huang-as-president-ceo-and-board-director"
+     }
+    }
+   ],
+   "versions": [
+    {
+     "v": 1,
+     "date": "2026-12-06",
+     "change": "AI 업계 핵심 확인 목록 15건 작성 (Nvidia 후임 CEO 항목은 황 복귀로 완료 처리)",
+     "by": "에이전트"
+    }
+   ],
+   "related": [
+    "note-calendar",
+    "note-iren",
+    "note-scenario"
    ]
   }
  ]

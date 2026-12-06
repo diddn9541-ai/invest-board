@@ -121,3 +121,30 @@ table.plain td.nowrap { white-space: nowrap; }
   .main-tabs { gap: 18px; }
   .main-tabs a { font-size: 15.5px; }
 }
+
+/* ---------- 목표 탭 (체크리스트) ---------- */
+.g-intro { padding: 2px 0 14px; font-size: 14.5px; line-height: 1.7; color: var(--sub); }
+.g-intro p { margin: 0 0 6px; }
+.g-intro .g-count { color: var(--text); font-weight: 700; margin-top: 8px; }
+.goals { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.goal { padding: 16px 0 18px; border-bottom: 1px solid var(--line); }
+.goal .g-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--sub); }
+.goal .g-box { font-size: 20px; line-height: 1; color: var(--text); }
+.g-badge { padding: 2px 8px; border: 1px solid var(--text); border-radius: 999px; font-weight: 700; color: var(--text); font-size: 12.5px; }
+.g-badge.now { background: var(--text); color: #fff; }
+.g-badge.soon { border-width: 2px; }
+.g-badge.late { border-style: dashed; }
+.g-badge.done { border-color: var(--sub); color: var(--sub); }
+.g-status, .g-unc { padding: 1px 0; }
+.g-unc { text-decoration: underline; }
+.goal .g-title { margin-top: 8px; font-size: 17px; line-height: 1.5; font-weight: 700; word-break: keep-all; }
+.goal .g-due { margin-top: 3px; font-size: 14px; color: var(--sub); }
+.goal p { margin: 8px 0 0; font-size: 15px; line-height: 1.7; word-break: keep-all; }
+.goal p .k { display: block; font-size: 12.5px; font-weight: 700; color: var(--sub); margin-bottom: 1px; }
+.goal .g-sig.good { border-left: 3px solid var(--text); padding-left: 10px; }
+.goal .g-sig.bad { border-left: 3px solid var(--line); padding-left: 10px; }
+.goal .g-src { font-size: 13px; color: var(--sub); }
+.goal .g-src a { text-decoration: underline; word-break: break-all; }
+.goal.is-done .g-title { color: var(--sub); font-weight: 600; }
+.goals-done { margin-top: 20px; }
+.goals-done > summary { cursor: pointer; padding: 10px 0; font-size: 15px; font-weight: 700; color: var(--sub); }
