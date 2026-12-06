@@ -2,7 +2,7 @@
  "meta": {
   "title": "누적형 투자 게시판",
   "summary": "매일 아침 한 편씩 쌓이는 투자 게시판입니다. 오늘의 글을 읽고, 종목별 노트와 공부 노트에서 판단이 어떻게 바뀌어 왔는지 복습합니다.",
-  "updated": "2026-12-06T21:53",
+  "updated": "2026-12-06T22:28",
   "disclaimer": "봇들의 기록을 모아 정리한 것입니다. 투자 조언이 아닙니다.",
   "schema": "v3: issues(날짜별 아침글, 최신순) + notes(위키형 노트: 종목/공부/일정/복기/목표, versions 로 버전 누적). 목표(type=goal) 노트는 goals[]{id,title,category,due,due_label,confirmed,status(대기/진행/완료),result,why,good,bad,source{label,url}} 를 가지며 '목표' 탭에 체크리스트로 보임. 읽을거리(reads[]: date(KST 노출일), published, title, url, source, lang, topic, summary, why, minutes, note)는 '읽을거리' 탭과 아침글 아래 '오늘의 읽을거리' 카드에 보임. tickers/study/calendar 는 예전 구조 호환용."
  },
@@ -2208,31 +2208,6 @@
   },
   {
    "date": "2026-12-06",
-   "published": "2026-12-02",
-   "title": "The (now higher) price of intelligence: The Hyper 5's rising capex, negative free cash flow and growing reliance on two frontier labs",
-   "url": "https://www.spglobal.com/market-intelligence/en/news-insights/research/2026/11/the-now-higher-price-of-intelligence",
-   "source": "S&P Global Market Intelligence",
-   "lang": "en",
-   "topic": "AI 판도",
-   "summary": "Amazon·Alphabet·Microsoft·Meta·Oracle가 2026~2030년에 쓸 돈이 $5.8조로 늘었다는 추정이에요. 투자액이 영업현금보다 커져서 잉여현금이 마이너스가 되는 전망이고, 쌓인 주문 잔고의 40%가 적자인 두 AI 연구소(Anthropic·OpenAI)에서 나와요.",
-   "why": "AI 투자가 '번 돈'에서 '빌린 돈'으로 넘어가는 지점을 숫자로 보여 줘요.",
-   "minutes": 6
-  },
-  {
-   "date": "2026-12-06",
-   "published": "2026-12-04",
-   "title": "Agent Questions (This Week in Stratechery, 2026.49)",
-   "url": "https://stratechery.com/2026/agent-questions/",
-   "source": "Stratechery (Ben Thompson)",
-   "lang": "en",
-   "topic": "AI 판도",
-   "summary": "이번 주 Stratechery 요약이에요. AWS가 칩부터 서비스까지 다 갖춘 방식으로 에이전트 시대를 노린다는 이야기와, 젠슨 황 청문회로 불붙은 반도체 규제 이야기가 담겨 있어요.",
-   "why": "AI 업계 흐름을 한 주 단위로 정리해 줘서 큰 그림 잡기에 좋아요.",
-   "minutes": 8,
-   "note": "일부 유료 (링크 표시된 글만 무료)"
-  },
-  {
-   "date": "2026-12-06",
    "published": "2026-12-05",
    "title": "브로드컴, 12월 9일 AI 매출 217억 달러를 증명해야 한다 (ASIC)",
    "url": "https://www.vlsi.kr/ko/broadcom-ai-revenue-test-ko/",
@@ -2246,6 +2221,47 @@
   },
   {
    "date": "2026-12-06",
+   "published": "2026-12-02",
+   "title": "The (now higher) price of intelligence: The Hyper 5's rising capex, negative free cash flow and growing reliance on two frontier labs",
+   "url": "https://www.spglobal.com/market-intelligence/en/news-insights/research/2026/11/the-now-higher-price-of-intelligence",
+   "source": "S&P Global Market Intelligence",
+   "lang": "en",
+   "topic": "AI 판도",
+   "summary": "Amazon·Alphabet·Microsoft·Meta·Oracle가 2026~2030년에 쓸 돈이 $5.8조로 늘었다는 추정이에요. 투자액이 영업현금보다 커져서 잉여현금이 마이너스가 되는 전망이고, 쌓인 주문 잔고의 40%가 적자인 두 AI 연구소(Anthropic·OpenAI)에서 나와요.",
+   "why": "AI 투자가 '번 돈'에서 '빌린 돈'으로 넘어가는 지점을 숫자로 보여 줘요.",
+   "minutes": 6,
+   "title_ko": "AI의 값이 더 올랐다: 5대 클라우드의 투자 확대, 마이너스 잉여현금, 두 AI 연구소 의존",
+   "ko_points": [
+    "대형 클라우드 5곳이 2026~2030년에 쓸 투자액 추정이 $5.8조예요. 8월 추정보다 $5천억 늘었어요.",
+    "지금까지 AI 투자는 회사가 번 현금으로 해 왔는데, 이제 투자액이 영업현금흐름보다 커질 전망이에요.",
+    "그래서 2026~2028년 잉여현금흐름(쓰고 남는 돈)이 마이너스로 예상돼요.",
+    "Alphabet·Microsoft·Oracle·Amazon이 받아 둔 앞으로의 매출 계약이 $2.5조인데, 그중 40%가 적자인 Anthropic·OpenAI 두 곳 몫이에요.",
+    "투자액이 감가상각의 206%로, 사상 최고 수준이 될 전망이에요. 차트와 상세 보고서는 확인하지 못했어요."
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "published": "2026-12-04",
+   "title": "Agent Questions (This Week in Stratechery, 2026.49)",
+   "url": "https://stratechery.com/2026/agent-questions/",
+   "source": "Stratechery (Ben Thompson)",
+   "lang": "en",
+   "topic": "AI 판도",
+   "summary": "이번 주 Stratechery 요약이에요. AWS가 칩부터 서비스까지 다 갖춘 방식으로 에이전트 시대를 노린다는 이야기와, 젠슨 황 청문회로 불붙은 반도체 규제 이야기가 담겨 있어요.",
+   "why": "AI 업계 흐름을 한 주 단위로 정리해 줘서 큰 그림 잡기에 좋아요.",
+   "minutes": 8,
+   "note": "일부 유료 (링크 표시된 글만 무료)",
+   "title_ko": "이번 주 Stratechery 요약: 에이전트 질문들 (2026년 49주차)",
+   "ko_points": [
+    "한 주 동안 올라온 Stratechery 글을 소개하는 요약이에요. 링크가 걸린 글만 무료예요.",
+    "AWS 연례 행사(re:Invent)는 에이전트(AI가 알아서 일하는 방식)를 어떻게 제공할지 매우 일관되게 보여 줬다고 평가해요.",
+    "AWS가 새 오픈 웨이트 모델 'Ergo'를 깜짝 공개했고, 성능이 꽤 좋아 보인다고 해요.",
+    "AWS 대표 맷 가먼 인터뷰: 컴퓨팅이 흔한 상품이 되더라도 AWS가 20년간 해 온 사업과 크게 다르지 않다는 논지예요.",
+    "황 CEO 청문회 때문에 미국 양당이 반도체 규제 구멍을 막으려 한다는 이야기도 나와요. 유료 본문은 확인하지 못했어요."
+   ]
+  },
+  {
+   "date": "2026-12-06",
    "published": "2026-10-29",
    "title": "New global AI computing capacity is doubling every 9 months",
    "url": "https://epoch.ai/data-insights/ai-computing-capacity-additions-doubling",
@@ -2254,32 +2270,15 @@
    "topic": "AI 판도",
    "summary": "해마다 새로 깔리는 AI 컴퓨팅 용량이 약 2.5배씩, 9개월마다 두 배로 늘고 있다는 분석이에요. 2023년의 약 6배보다는 느려졌지만 여전히 빨라요.",
    "why": "'컴퓨터가 부족하다'는 말의 크기를 데이터로 잡아 줘요. 10월 글이지만 배경 지식으로 좋아요.",
-   "minutes": 4
-  },
-  {
-   "date": "2026-12-05",
-   "published": "2026-12-04",
-   "title": "Oracle's five-year CDS widens to new peak, bond yield hits record high",
-   "url": "https://www.investing.com/news/stock-market-news/oracles-fiveyear-cds-widens-to-new-peak-bond-yield-hits-record-high-5067707",
-   "source": "Reuters (Investing.com 게재)",
-   "lang": "en",
-   "topic": "기업",
-   "summary": "Oracle의 5년 CDS(부도 보험료)가 사상 최고인 384.87bp까지 올랐고, 일부 채권 금리도 최고치를 찍었어요. OpenAI에 대한 노출 걱정 때문이에요. 신용등급은 투기등급 바로 위인 BBB-예요.",
-   "why": "12/15 Oracle 실적 전에 신용 걱정이 얼마나 커졌는지 알 수 있어요.",
-   "minutes": 2
-  },
-  {
-   "date": "2026-12-05",
-   "published": "2026-12-04",
-   "title": "No Red Flags: Jensen Is Back, But Things Have Changed",
-   "url": "https://newsletter.semianalysis.com/p/no-red-flags-jensen-is-back-but-things",
-   "source": "SemiAnalysis",
-   "lang": "en",
-   "topic": "반도체",
-   "summary": "황 CEO가 돌아온 뒤 미국 정부 분위기가 어떻게 달라졌는지 정리한 글이에요. 11/19 수출 규칙을 자세히 풀어 줘요. 중국 고객에게 원격으로 빌려주는 것도 수출로 보고, 대규모 고객은 90일 안에 허가를 받거나 접속을 끊어야 해요.",
-   "why": "GPU 임대료와 Nvidia 조사 이야기의 배경을 이해하는 데 좋아요.",
-   "minutes": 12,
-   "note": "뒷부분 예측은 유료"
+   "minutes": 4,
+   "title_ko": "새로 늘어나는 세계 AI 컴퓨팅 용량이 9개월마다 두 배가 되고 있다",
+   "ko_points": [
+    "해마다 새로 팔리는 AI 칩의 컴퓨팅 능력(H100 환산)이 약 2.5배씩, 9개월마다 두 배로 늘고 있어요.",
+    "2023년에는 연 약 6배 늘었는데, 그보다는 느려졌어요.",
+    "분기별 추가량이 2024년 1분기 약 83만 개에서 2026년 2분기 약 633만 개(H100 환산)로 늘었어요.",
+    "Nvidia가 가장 크고, Google(TPU)은 2026년 2분기에 약 161만 개로 크게 늘었어요.",
+    "팔린 시점 기준이라 실제 가동은 몇 달 늦어요. 최근 둔화는 통계적으로 확실하지 않다고 해요."
+   ]
   },
   {
    "date": "2026-12-05",
@@ -2319,16 +2318,45 @@
    "note": "분석 매체의 해석 글이에요"
   },
   {
-   "date": "2026-12-04",
+   "date": "2026-12-05",
    "published": "2026-12-04",
-   "title": "Neoclouds, chip stocks plunge as WSJ reports OpenAI fourth-quarter revenue weakness",
-   "url": "https://www.cnbc.com/2026/12/04/openai-revenue-target-wsj.html",
-   "source": "CNBC",
+   "title": "Oracle's five-year CDS widens to new peak, bond yield hits record high",
+   "url": "https://www.investing.com/news/stock-market-news/oracles-fiveyear-cds-widens-to-new-peak-bond-yield-hits-record-high-5067707",
+   "source": "Reuters (Investing.com 게재)",
    "lang": "en",
    "topic": "기업",
-   "summary": "WSJ 보도에 따르면 OpenAI의 11월 말 연환산 매출이 약 $500억으로, 내부 목표보다 약 20% 낮았어요. 이 소식에 네오클라우드와 반도체 주식이 크게 내렸어요.",
-   "why": "OpenAI에 기대는 회사들이 얼마나 같이 흔들리는지 보여 주는 이번 주 최대 뉴스예요.",
-   "minutes": 4
+   "summary": "Oracle의 5년 CDS(부도 보험료)가 사상 최고인 384.87bp까지 올랐고, 일부 채권 금리도 최고치를 찍었어요. OpenAI에 대한 노출 걱정 때문이에요. 신용등급은 투기등급 바로 위인 BBB-예요.",
+   "why": "12/15 Oracle 실적 전에 신용 걱정이 얼마나 커졌는지 알 수 있어요.",
+   "minutes": 2,
+   "title_ko": "Oracle의 5년 CDS가 새 최고치로 벌어지고 채권 금리도 사상 최고",
+   "ko_points": [
+    "Oracle의 5년 CDS(부도 대비 보험료)가 21.27bp 올라 사상 최고인 384.87bp가 됐어요.",
+    "2031년 만기 채권 금리는 8.47%로 최고였고, 2036년·2050년 만기도 각각 8.91%·8.729%로 최고치를 찍었어요.",
+    "주가는 7.8% 내려 3년여 만에 최저였어요. WSJ가 OpenAI의 4분기 매출이 내부 목표에 약 20% 못 미쳤다고 보도했기 때문이에요.",
+    "OpenAI는 Oracle의 핵심 컴퓨팅 고객이에요. Oracle은 11월에 OpenAI 계약 자금은 다 마련됐다고 밝혔어요.",
+    "S&P 신용등급은 BBB-로 투기등급 바로 위예요. 2분기 실적은 12월 중순에 발표해요."
+   ]
+  },
+  {
+   "date": "2026-12-05",
+   "published": "2026-12-04",
+   "title": "No Red Flags: Jensen Is Back, But Things Have Changed",
+   "url": "https://newsletter.semianalysis.com/p/no-red-flags-jensen-is-back-but-things",
+   "source": "SemiAnalysis",
+   "lang": "en",
+   "topic": "반도체",
+   "summary": "황 CEO가 돌아온 뒤 미국 정부 분위기가 어떻게 달라졌는지 정리한 글이에요. 11/19 수출 규칙을 자세히 풀어 줘요. 중국 고객에게 원격으로 빌려주는 것도 수출로 보고, 대규모 고객은 90일 안에 허가를 받거나 접속을 끊어야 해요.",
+   "why": "GPU 임대료와 Nvidia 조사 이야기의 배경을 이해하는 데 좋아요.",
+   "minutes": 12,
+   "note": "뒷부분 예측은 유료",
+   "title_ko": "'위험 신호 없음': 젠슨은 돌아왔지만 상황은 달라졌다",
+   "ko_points": [
+    "황 CEO가 복귀했지만 예전으로 돌아가지는 않는다는 글이에요. 미국 정부가 중국 반도체 문제에 본격적으로 나섰다고 봐요.",
+    "대만이 수출했다는 서버 금액보다 중국이 수입했다는 금액이 75배 커요. 동남아를 거쳐 중국으로 간 AI 칩이 많다는 근거로, 2026년에만 최소 약 $110억어치로 추정해요.",
+    "11/19 새 수출 규칙: 중국에 약 200개 이상의 GB300급을 원격으로 빌려주는 것도 수출로 봐요. 2027/2/17까지 허가를 받거나 접속을 끊어야 하고, 미국 안 데이터센터는 괜찮아요.",
+    "이 글은 새 규칙 때문에 미뤄지거나 취소된 AI 클라우드 계약이 $125.8억 이상이라고 추적해요. 규칙을 법으로 못 박는 법안(RASA·MATCH)도 이어질 전망이라고 해요.",
+    "앞으로의 예측은 유료 부분이라 확인하지 못했어요."
+   ]
   },
   {
    "date": "2026-12-04",
@@ -2345,6 +2373,39 @@
   {
    "date": "2026-12-04",
    "published": "2026-12-04",
+   "title": "빅테크 부도 가능성보단 그 구조에 원인 [파이낸스 | CDS 프리미엄 급등의 의미]",
+   "url": "https://www.hani.co.kr/arti/economy/economy_general/1290503.html",
+   "source": "한겨레",
+   "lang": "ko",
+   "topic": "기업",
+   "summary": "CDS가 무엇인지부터 쉽게 설명해요. 큰 회사의 CDS가 오르는 건 망할 것 같아서만이 아니라 채권을 많이 사려는 기관이 위험을 덜려고 사는 몫이 크다는 설명이에요. 다만 비용이 계속 오르면 자금조달이 막힐 수 있다고 경고해요.",
+   "why": "'CDS가 오르면 위험한가?'라는 질문에 균형 잡힌 답을 줘요.",
+   "minutes": 7,
+   "note": "외부 기고(경제평론가 칼럼)예요"
+  },
+  {
+   "date": "2026-12-04",
+   "published": "2026-12-04",
+   "title": "Neoclouds, chip stocks plunge as WSJ reports OpenAI fourth-quarter revenue weakness",
+   "url": "https://www.cnbc.com/2026/12/04/openai-revenue-target-wsj.html",
+   "source": "CNBC",
+   "lang": "en",
+   "topic": "기업",
+   "summary": "WSJ 보도에 따르면 OpenAI의 11월 말 연환산 매출이 약 $500억으로, 내부 목표보다 약 20% 낮았어요. 이 소식에 네오클라우드와 반도체 주식이 크게 내렸어요.",
+   "why": "OpenAI에 기대는 회사들이 얼마나 같이 흔들리는지 보여 주는 이번 주 최대 뉴스예요.",
+   "minutes": 4,
+   "title_ko": "WSJ가 OpenAI 4분기 매출 부진을 보도하자 네오클라우드·반도체주 급락",
+   "ko_points": [
+    "WSJ 보도: OpenAI의 11월 말 연환산 매출이 약 $500억으로, 9월 말과 거의 같고 4분기 내부 목표보다 약 20% 낮아요.",
+    "GPT-6.2가 조용히 나온 뒤 지출 증가세가 느려졌다고 해요. OpenAI는 2027년 상장을 준비 중이에요.",
+    "금요일 하락폭: CoreWeave −12.2%, Nebius −11.5%, IREN −11.2%, Broadcom −7.8%, Nvidia −7.8%, 나스닥 −2.4%. Nvidia는 10-Q 제출을 미룰 거라는 보도도 있었어요.",
+    "OpenAI 쪽 입장: 큰 흐름은 강하고, 기업용 매출 속도가 3분기에 두 배가 됐고, ChatGPT 광고가 연환산 $30억에 이르렀어요.",
+    "FT는 OpenAI가 투자 목표를 $300억·가치 $1.4조 이상에서 최대 $200억·$1.25조로 낮췄다고 보도했어요."
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "published": "2026-12-04",
    "title": "The Everything Store Now Sells Annapurna Silicon",
    "url": "https://newsletter.semianalysis.com/p/the-everything-store-now-sells-annapurna",
    "source": "SemiAnalysis",
@@ -2353,7 +2414,15 @@
    "summary": "Amazon이 자체 AI 칩(Trainium3)을 AWS 임대로만 쓰지 않고 외부에도 직접 팔겠다는 움직임을 re:Invent 발표와 함께 분석했어요. 가격 대비 성능이 Nvidia GB300보다 낫다고 평가해요.",
    "why": "Nvidia 독주에 도전하는 자체 칩 흐름을 볼 수 있어요.",
    "minutes": 10,
-   "note": "뒷부분은 유료"
+   "note": "뒷부분은 유료",
+   "title_ko": "'만물상' Amazon이 이제 Annapurna 칩도 판다",
+   "ko_points": [
+    "AWS 연례 행사(re:Invent) 정리 글이에요. Amazon이 자체 AI 칩을 AWS에서 빌려주는 데서 그치지 않고 외부에도 직접 팔려 해요. 앤디 재시 CEO가 내년에 Trainium3를 외부에 판다고 말했어요.",
+    "Trainium3는 벤치마크(InferenceX)에서 가격 대비 성능이 Nvidia GB300보다 낫게 나왔다고 평가해요.",
+    "새 칩 Trn3SR은 칩 하나에 SRAM 4GB를 넣은 '빠른 답변용' 칩이에요. Cerebras·Nvidia(Groq)와 같은 시장에 들어왔어요.",
+    "Amazon이 1.1조 개 매개변수의 오픈 웨이트 모델 'Ergo'도 공개했어요.",
+    "Graviton5(CPU)를 외부에 팔 기회에 대한 분석은 유료 부분이라 확인하지 못했어요."
+   ]
   },
   {
    "date": "2026-12-04",
@@ -2365,20 +2434,15 @@
    "topic": "반도체",
    "summary": "12/17 Micron 실적에서 볼 핵심 숫자는 총마진이에요. 회사가 '바닥'이라고 말한 약 86.25%를 넘는지가 메모리 가격이 버티는지 보여 줘요. 일회성 비용 약 $10억이 섞여 있어 해석에 주의가 필요해요.",
    "why": "12/18 아침 확인 항목(Micron)을 미리 이해할 수 있어요.",
-   "minutes": 4
-  },
-  {
-   "date": "2026-12-04",
-   "published": "2026-12-04",
-   "title": "빅테크 부도 가능성보단 그 구조에 원인 [파이낸스 | CDS 프리미엄 급등의 의미]",
-   "url": "https://www.hani.co.kr/arti/economy/economy_general/1290503.html",
-   "source": "한겨레",
-   "lang": "ko",
-   "topic": "기업",
-   "summary": "CDS가 무엇인지부터 쉽게 설명해요. 큰 회사의 CDS가 오르는 건 망할 것 같아서만이 아니라 채권을 많이 사려는 기관이 위험을 덜려고 사는 몫이 크다는 설명이에요. 다만 비용이 계속 오르면 자금조달이 막힐 수 있다고 경고해요.",
-   "why": "'CDS가 오르면 위험한가?'라는 질문에 균형 잡힌 답을 줘요.",
-   "minutes": 7,
-   "note": "외부 기고(경제평론가 칼럼)예요"
+   "minutes": 4,
+   "title_ko": "Micron 12/17 실적: 메모리 사이클에서 봐야 할 숫자",
+   "ko_points": [
+    "12/17 실적에서 볼 핵심은 조정 총마진이에요. 회사는 약 86.25%를 예상했고(지난 분기 87%), 이를 2027 회계연도의 '바닥'이라고 했어요.",
+    "마진이 중요한 이유: 매출은 물량만 늘어도 오르지만, 마진은 메모리 가격이 버티는지를 보여 줘요.",
+    "D램 평균 판매가격이 2026 회계연도 첫 9개월에 전년보다 약 140% 올랐고, 2027년 생산량의 75% 넘게는 이미 계약이 끝났어요.",
+    "86.25% 이상이고 다음 분기 전망도 비슷하면 가격이 버틴다는 뜻이고, 아래면 상승세가 꺾이는 뜻일 수 있어요.",
+    "다만 일회성 비용 약 $10억이 섞여 있어서, 조금 못 미쳐도 가격 때문이 아닐 수 있어요. 한 분기로 단정할 수 없다고 해요."
+   ]
   },
   {
    "date": "2026-12-03",
@@ -2400,9 +2464,16 @@
    "source": "Reuters (Investing.com 게재)",
    "lang": "en",
    "topic": "기업",
-   "summary": "OpenAI가 투자자들의 가치·현금 걱정 속에 $200억 규모 투자 라운드를 아직 마무리하지 못했다는 FT 보도예요. 목표 금액과 가치를 이미 낮췄는데도 어렵다고 해요.",
+   "summary": "OpenAI가 투자자들의 가치·현금 걱정 속에 $200억 규모 투자 라운드를 아직 마무리하지 못했다는 FT 보도예요. Anthropic의 IPO가 기대보다 낮은 가치로 끝난 것도 부담이라고 해요.",
    "why": "Anthropic 상장 뒤 두 회사의 돈 사정이 어떻게 갈리는지 보여 줘요.",
-   "minutes": 2
+   "minutes": 2,
+   "title_ko": "OpenAI, 투자자 의심이 커지며 $200억 투자 유치에 어려움 (FT 보도)",
+   "ko_points": [
+    "FT 보도를 Reuters가 전한 짧은 기사예요. Reuters가 내용을 직접 확인하지는 못했다고 밝혔어요.",
+    "OpenAI가 $200억 규모 투자 라운드를 마무리하느라 애를 먹고 있어요.",
+    "투자자들이 OpenAI의 기업가치와 돈을 모을 능력을 점점 더 걱정하고 있어요.",
+    "경쟁사 Anthropic의 큰 IPO가 기대보다 낮은 가치로 끝난 것도 OpenAI에 부담이라고 해요."
+   ]
   },
   {
    "date": "2026-12-03",
@@ -2414,7 +2485,15 @@
    "topic": "AI 판도",
    "summary": "Dario가 제안한 'AI 속도 조절'에 덧붙이는 글이에요. AI가 다음 AI를 만들기 전에 대기 기간(60~90일)을 두자는 제안에, 그 기간에 모델을 먼저 대중에게 공개하자는 조건을 더하자고 주장해요.",
    "why": "최신 모델을 안 풀고 내부에서만 쓰는 격차 문제가 규제 논쟁의 핵심이라서 알아 두면 좋아요.",
-   "minutes": 10
+   "minutes": 10,
+   "title_ko": "Anthropic과 OpenAI는 비밀 내부 모델을 공개해야 한다",
+   "ko_points": [
+    "Anthropic의 Dario가 'AI가 다음 AI를 만들 때 대기 기간(60~90일)을 두자'고 제안했어요.",
+    "Dwarkesh는 거기에 조건을 더하자고 해요. 그 기간에 새 모델을 일반 대중에게 먼저 공개해야 한다는 거예요.",
+    "이유: 지금 방식대로면 회사 내부 모델과 공개 모델의 격차가 점점 벌어질 거예요. 공개해서 써 봐야 모델이 말을 잘 듣는지 현실에서 확인할 수 있어요.",
+    "한 유출 문서에 따르면 전 세계 Claude 사용량의 약 3분의 1이 Anthropic 내부 사용이에요(상반기에는 10% 미만).",
+    "의원들이 강력한 모델의 공개를 막는 쪽으로 법을 만들까 걱정하고, 공개를 막는 게 오히려 더 위험하다고 주장해요."
+   ]
   },
   {
    "date": "2026-12-03",
@@ -2426,7 +2505,14 @@
    "topic": "AI 판도",
    "summary": "Anthropic이 3분기에 컴퓨팅에 약 $100억(연 환산 약 $400억)을 썼고, 해마다 4배씩 늘고 있다는 분석이에요. OpenAI는 약 3배예요. OpenAI 수치는 언론 보도 기반이라 불확실해요.",
    "why": "두 회사가 컴퓨터를 얼마나 빨리 쌓는지 숫자로 비교할 수 있어요.",
-   "minutes": 4
+   "minutes": 4,
+   "title_ko": "Anthropic의 컴퓨팅 지출은 해마다 4배씩 늘어 OpenAI의 3배보다 빠르다",
+   "ko_points": [
+    "Anthropic은 2026년 3분기에 컴퓨팅·인프라에 약 $98.6억을 썼어요(연 환산 약 $394.5억). 2023년 한 해는 $4.33억이었어요.",
+    "해마다 약 4배씩 늘었어요. OpenAI는 약 3배씩이에요.",
+    "OpenAI 수치는 공시가 아니라 언론 보도 기반이라 덜 정확해요.",
+    "Anthropic은 2030년까지 $4,475억을 쓰기로 계약해 뒀어요. 지금 속도의 두 배쯤 더 늘어나는 수준이라 앞으로도 4배씩 늘지는 불분명해요. OpenAI는 같은 기간 약 $7,500억을 쓸 계획이에요."
+   ]
   }
  ]
 }

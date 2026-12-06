@@ -4,7 +4,7 @@
    - notes[]   : 위키형 노트. 같은 주제는 새 글 대신 versions[] 에 버전을 추가
        { id, type: ticker|study|calendar|review|goal, title, tags[], updated, paras[](본문 평문), sections[]|terms[]|items[](원문 보존), versions[{v,date,change,by}], related[] }
    - type=goal 노트는 goals[]{id,title,category,due(YYYY-MM-DD, KST),due_label,confirmed,status(대기|진행|완료),result,why,good,bad,source{label,url}} 를 가지며 '목표' 탭에 체크리스트로 보입니다.
-   - reads[] : 읽을거리 카드. {date(KST 노출일), published, title, url(https), source, lang(ko|en), topic, summary, why, minutes, note}. 아침글 아래 '오늘의 읽을거리'와 '읽을거리' 탭에 보입니다. reads 가 없어도 동작합니다.
+   - reads[] : 읽을거리 카드. {date(KST 노출일), published, title, url(https), source, lang(ko|en), topic, summary, why, minutes, note, title_ko(영어 글의 한국어 제목), ko_points[3~5줄 한국어 정리, 영어 글은 필수]}. 아침글 아래 '오늘의 읽을거리'와 '읽을거리' 탭에 보입니다. reads 가 없어도 동작합니다.
    - 예전 키 issues/tickers/study/calendar/bots/org 는 호환용으로 그대로 둡니다. notes 가 없으면 tickers/study 로 노트를 만듭니다. */
 (function () {
   "use strict";
@@ -316,17 +316,30 @@
     return isNaN(t) ? "" : WEEKDAY[new Date(t).getUTCDay()];
   }
   function readCardHtml(x) {
-    const lang = x.lang === "en" ? "영어" : "한국어";
-    const meta = [esc(x.source || ""), `<span class="r-lang">${lang}</span>`, x.minutes ? `약 ${esc(x.minutes)}분` : "", x.published ? `글 날짜 ${esc(shortDot(x.published))}` : ""]
+    const en = x.lang === "en";
+    const hasKo = Array.isArray(x.ko_points) && x.ko_points.length > 0;
+    const meta = [esc(x.source || ""), en ? `<span class="r-lang">영어</span>` : `<span class="r-lang">한국어</span>`, x.minutes ? `약 ${esc(x.minutes)}분` : "", x.published ? `글 날짜 ${esc(shortDot(x.published))}` : ""]
       .filter(Boolean)
       .join(" · ");
-    return `<li class="read">
-      <div class="r-top"><span class="r-topic">${esc(x.topic || "")}</span></div>
-      <a class="r-title" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>
+    const koBlock = hasKo
+      ? `<div class="r-ko"><div class="r-ko-h">한국어 정리</div><ul>${x.ko_points.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`
+      : "";
+    const badge = en && hasKo ? `<span class="r-badge">영어 원문 · 한국어 정리</span>` : en ? `<span class="r-badge">영어 원문</span>` : "";
+    // 영어 글은 한국어 제목을 크게, 원문 제목은 작게 + '원문 보기' 링크. 한국어 글은 제목이 곧 링크.
+    const head =
+      en && x.title_ko
+        ? `<div class="r-title plain">${esc(x.title_ko)}</div><div class="r-orig">${esc(x.title)}</div>`
+        : `<a class="r-title" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`;
+    const link = en ? `<p class="r-open"><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a></p>` : "";
+    return `<li class="read${en ? " is-en" : ""}">
+      <div class="r-top"><span class="r-topic">${esc(x.topic || "")}</span>${badge}</div>
+      ${head}
       <div class="r-meta">${meta}</div>
       ${x.summary ? `<p class="r-sum">${esc(x.summary)}</p>` : ""}
+      ${koBlock}
       ${x.why ? `<p class="r-why"><span class="k">왜 읽나</span>${esc(x.why)}</p>` : ""}
       ${x.note ? `<p class="r-note">${esc(x.note)}</p>` : ""}
+      ${link}
     </li>`;
   }
   // 아침글 바로 아래: 그 날짜의 읽을거리 카드
