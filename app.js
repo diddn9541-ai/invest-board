@@ -1,0 +1,480 @@
+/* 누적형 투자 게시판 — 미니멀 노트형 UI
+   data.json
+   - issues[]  : 날짜별 아침 글 (최신순, 맨 앞에 추가)
+   - notes[]   : 위키형 노트. 같은 주제는 새 글 대신 versions[] 에 버전을 추가
+       { id, type: ticker|study|calendar, title, tags[], updated, paras[](본문 평문), sections[]|terms[]|items[](원문 보존), versions[{v,date,change,by}], related[] }
+   - 예전 키 issues/tickers/study/calendar/bots/org 는 호환용으로 그대로 둡니다. notes 가 없으면 tickers/study 로 노트를 만듭니다. */
+(function () {
+  "use strict";
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (s) =>
+    String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // 탭 = 글 종류. 각 탭에는 그 종류의 글만 보입니다.
+  const MAIN_TABS = [
+    { id: "morning", label: "아침글" },
+    { id: "ticker", label: "종목" },
+    { id: "study", label: "공부" },
+    { id: "calendar", label: "일정" },
+    { id: "review", label: "복기" },
+  ];
+  const TAB_IDS = MAIN_TABS.map((t) => t.id);
+  // 해시태그 줄에 보이지 않을 태그(탭 이름과 겹치는 것)
+  const HIDDEN_TAGS = ["아침글"];
+
+  let DATA = null;
+  let ENTRIES = []; // 목록에 보이는 모든 글 (아침글 + 노트)
+  const ui = { query: "", tag: "전체" };
+
+  // ---------- 날짜 ----------
+  function dot(iso) {
+    const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[1]}.${m[2]}.${m[3]}` : String(iso || "");
+  }
+  function shortDot(iso) {
+    const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[2]}.${m[3]}` : String(iso || "");
+  }
+  // meta.updated: "YYYY-MM-DD" 또는 "YYYY-MM-DDTHH:MM"(KST)
+  function boardUpdatedLabel(iso) {
+    const t = String(iso || "").trim();
+    const m = t.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+    if (!m) return "";
+    let s = `마지막 업데이트 ${m[1]}.${m[2]}.${m[3]}`;
+    if (m[4]) s += ` ${m[4]}:${m[5]}`;
+    return s;
+  }
+  function mdToIso(md, year) {
+    const iso = String(md || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (iso) return iso[0];
+    const m = String(md || "").match(/(\d{1,2})\/(\d{1,2})/);
+    return m ? `${year}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : `${year}-01-01`;
+  }
+  function firstSentence(s) {
+    const m = String(s || "").match(/^.*?[.!?](?=\s|$)/);
+    return m ? m[0] : String(s || "");
+  }
+  function kindLabel(kind) {
+    const t = MAIN_TABS.find((x) => x.id === kind);
+    return t ? t.label : "";
+  }
+  // 목록 회색 줄. 아침글은 날짜만, 한 번도 안 고친 노트는 "12.04 작성", 그 외는 "12.04 업데이트 · N번 수정".
+  function listMeta(e) {
+    const d = shortDot(e.date);
+    if (e.kind === "morning" || !e.version) return d;
+    if (Number(e.version) <= 1) return d + " 작성";
+    return d + " 업데이트 · " + e.version + "번 수정";
+  }
+  // 본문 상단. 아침글은 날짜만, 노트는 "마지막 업데이트 12.04 · N번 수정"(한 번만 쓴 노트는 날짜만 붙임).
+  function postMeta(e) {
+    const d = shortDot(e.date);
+    if (e.kind === "morning" || !e.version) return d;
+    if (Number(e.version) <= 1) return "마지막 업데이트 " + d;
+    return "마지막 업데이트 " + d + " · " + e.version + "번 수정";
+  }
+
+  // ---------- 데이터 -> 글 ----------
+  const TICKER_TAGS = { iren: "IREN", nbis: "NBIS", crwv: "CoreWeave", tsla: "TSLA", pltr: "PLTR", macro: "매크로" };
+
+  function fallbackNotes(d) {
+    const year = (d.meta && d.meta.updated ? d.meta.updated.slice(0, 4) : "2026");
+    const notes = [];
+    (d.tickers || []).forEach((t) => {
+      const tag = TICKER_TAGS[t.id] || t.name;
+      const sections = [{ heading: "현재 논지", text: t.thesis }];
+      if (t.holding) sections.push({ heading: "구분", text: t.holding });
+      if ((t.checkpoints || []).length) sections.push({ heading: "핵심 체크포인트", items: t.checkpoints });
+      if ((t.breaks || []).length) sections.push({ heading: "논지가 깨지는 조건", items: t.breaks });
+      const versions = (t.timeline || []).map((r, i) => ({ v: i + 1, date: mdToIso(r.date, year), change: `${r.event} — ${r.view}`, by: r.source }));
+      notes.push({ id: "note-" + t.id, type: "ticker", title: `${tag} 투자 논리`, tags: [tag], updated: versions.length ? versions[versions.length - 1].date : year + "-01-01", sections, versions, related: [] });
+    });
+    if ((d.study || []).length) {
+      const versions = d.study.map((s, i) => ({ v: i + 1, date: mdToIso(s.added, year), change: `용어 추가: ${s.term}`, by: s.source }));
+      notes.push({ id: "note-study", type: "study", title: "공부 노트: 용어와 개념", tags: ["공부"], updated: versions.map((v) => v.date).sort().pop(), terms: d.study, versions, related: [] });
+    }
+    if ((d.calendar || []).length) {
+      notes.push({ id: "note-calendar", type: "calendar", title: "다음 일정", tags: ["일정"], updated: (d.meta && d.meta.updated) || "", items: d.calendar, versions: [], related: [] });
+    }
+    return notes;
+  }
+
+  // 예전 구조(tickers[].timeline, study[])에만 새 기록이 추가된 경우 notes 에 자동 반영
+  function syncLegacy(d, notes) {
+    const year = (d.meta && d.meta.updated ? d.meta.updated.slice(0, 4) : "2026");
+    const out = notes.map((n) => ({ ...n, versions: (n.versions || []).slice() }));
+    (d.tickers || []).forEach((t) => {
+      const n = out.find((x) => x.id === "note-" + t.id);
+      if (!n) return;
+      const have = new Set(n.versions.map((v) => `${mdToIso(v.date, year)}|${String(v.change || "").split(" — ")[0]}`));
+      (t.timeline || []).forEach((r) => {
+        const key = `${mdToIso(r.date, year)}|${r.event}`;
+        if (!have.has(key)) {
+          const nv = n.versions.length ? Math.max(...n.versions.map((v) => Number(v.v) || 0)) + 1 : 1;
+          n.versions.push({ v: nv, date: mdToIso(r.date, year), change: `${r.event} — ${r.view}`, by: r.source });
+          if (n.versions[n.versions.length - 1].date > (n.updated || "")) n.updated = mdToIso(r.date, year);
+        }
+      });
+      // 현재 논지가 바뀌었으면 노트 본문도 따라감
+      if (t.thesis && n.sections && n.sections.length && n.sections[0].heading === "현재 논지") {
+        n.sections = n.sections.map((s, i) => (i === 0 ? { ...s, text: t.thesis } : s));
+      }
+    });
+    const st = out.find((x) => x.id === "note-study");
+    if (st && Array.isArray(d.study)) {
+      const known = new Set((st.terms || []).map((x) => x.term));
+      const added = d.study.filter((x) => !known.has(x.term));
+      if (added.length) {
+        st.terms = d.study;
+        const byDate = {};
+        added.forEach((x) => { const dt = mdToIso(x.added, year); (byDate[dt] = byDate[dt] || []).push(x.term); });
+        Object.keys(byDate).sort().forEach((dt) => {
+          const same = st.versions.find((v) => v.date === dt);
+          if (same) same.change += ", " + byDate[dt].join(", ");
+          else {
+            const nv = st.versions.length ? Math.max(...st.versions.map((v) => Number(v.v) || 0)) + 1 : 1;
+            st.versions.push({ v: nv, date: dt, change: "용어 추가: " + byDate[dt].join(", ") });
+          }
+          if (dt > (st.updated || "")) st.updated = dt;
+        });
+      }
+    }
+    const cal = out.find((x) => x.id === "note-calendar");
+    if (cal && Array.isArray(d.calendar)) cal.items = d.calendar;
+    return out;
+  }
+
+  function buildEntries(d) {
+    const out = [];
+    const morning = d.issues || d.morning || [];
+    morning.forEach((m) => {
+      const paras = [{ heading: "결론", text: m.headline }];
+      (m.decisions || []).forEach((x) => paras.push({ heading: "결정이 필요한 것 · " + x.title, text: x.detail }));
+      (m.watch || []).forEach((x) => paras.push({ heading: "주목할 것 · " + x.title, text: x.detail }));
+      if ((m.changed || []).length) paras.push({ heading: "어제와 달라진 판단", items: m.changed });
+      out.push({
+        id: "morning:" + m.date,
+        kind: "morning",
+        title: m.title || `${m.label || dot(m.date)} ${firstSentence(m.headline)}`,
+        date: m.date,
+        version: null,
+        tags: m.tags && m.tags.length ? m.tags : ["아침글"],
+        sections: paras,
+        sources: m.sources || [],
+        versions: [],
+        related: m.related || [],
+      });
+    });
+    let notes = Array.isArray(d.notes) && d.notes.length ? d.notes : fallbackNotes(d);
+    notes = syncLegacy(d, notes);
+    notes.forEach((n) => {
+      const vs = n.versions || [];
+      out.push({
+        id: n.id,
+        kind: n.type || "ticker",
+        title: n.title,
+        date: n.updated || (vs.length ? vs[vs.length - 1].date : ""),
+        version: vs.length ? Math.max(...vs.map((v) => Number(v.v) || 0)) : null,
+        tags: n.tags || [],
+        sections: n.sections || [],
+        terms: n.terms || null,
+        items: n.items || null,
+        paras: n.paras || null,
+        journal: n.journal || null,
+        watchlist: n.watchlist || null,
+        scenarios: n.scenarios || null,
+        versions: vs,
+        related: n.related || [],
+      });
+    });
+    return out;
+  }
+
+  function findEntry(id) {
+    return ENTRIES.find((e) => e.id === id);
+  }
+
+  function entryText(e) {
+    return JSON.stringify(e).toLowerCase();
+  }
+
+  // ---------- 라우팅 ----------
+  // #/                 아침글
+  // #/t/<tab>          상단 탭: morning | ticker | study | calendar | review
+  // #/p/<id>           본문
+  // 예전 주소: #today #archive #bots -> 아침글, #tickers -> 종목, #study, #calendar, #/t/all -> 아침글
+  function parseRoute() {
+    const h = decodeURIComponent((location.hash || "").replace(/^#/, ""));
+    const legacy = { today: "morning", archive: "morning", tickers: "ticker", study: "study", calendar: "calendar", bots: "morning" };
+    if (legacy[h]) return { view: "list", tab: legacy[h] };
+    const parts = h.split("/").filter(Boolean);
+    if (parts[0] === "p" && parts[1]) return { view: "post", id: parts.slice(1).join("/") };
+    if (parts[0] === "t" && parts[1] && TAB_IDS.includes(parts[1])) return { view: "list", tab: parts[1] };
+    return { view: "list", tab: "morning" };
+  }
+
+  function tabHref(tab) {
+    return tab === "morning" ? "#/" : "#/t/" + tab;
+  }
+
+  // ---------- 상단 ----------
+  function renderTop(route, entry) {
+    const title = (DATA.meta && DATA.meta.title) || "누적형 투자 게시판";
+    let active = route.tab;
+    if (route.view === "post" && entry) active = TAB_IDS.includes(entry.kind) ? entry.kind : "morning";
+    const updated = boardUpdatedLabel(DATA.meta && DATA.meta.updated);
+    $("#top").innerHTML = `
+      <h1 class="site-title"><a href="#/">${esc(title)}</a></h1>
+      ${updated ? `<p class="site-updated">${esc(updated)}</p>` : ""}
+      <nav class="main-tabs" aria-label="게시판 탭">
+        ${MAIN_TABS.map((t) => `<a href="${tabHref(t.id)}" class="${t.id === active ? "on" : ""}">${esc(t.label)}</a>`).join("")}
+      </nav>`;
+  }
+
+  // ---------- 목록 ----------
+  function tabEntries(tab) {
+    return ENTRIES.filter((e) => e.kind === tab);
+  }
+
+  function hashTagsFor(tab, list) {
+    const tags = [];
+    list.forEach((e) => (e.tags || []).forEach((t) => !tags.includes(t) && !HIDDEN_TAGS.includes(t) && tags.push(t)));
+    const order = ["IREN", "NBIS", "CoreWeave", "TSLA", "PLTR", "매크로", "공부", "일정", "판단일지", "관찰목록", "시나리오"];
+    tags.sort((a, b) => {
+      const ia = order.indexOf(a), ib = order.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+    return ["전체", ...tags];
+  }
+
+  function listHtml(tab) {
+    const base = tabEntries(tab);
+    const tags = hashTagsFor(tab, base);
+    if (!tags.includes(ui.tag)) ui.tag = "전체";
+    let list = base;
+    if (ui.tag !== "전체") list = list.filter((e) => (e.tags || []).includes(ui.tag));
+    const q = ui.query.trim().toLowerCase();
+    if (q) list = list.filter((e) => entryText(e).includes(q));
+    list.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+
+    return `
+      <input class="search" id="search" type="search" placeholder="검색" value="${esc(ui.query)}" autocomplete="off" />
+      ${
+        tags.length > 2
+          ? `<div class="tags">${tags
+              .map((t) => `<a href="javascript:void 0" data-tag="${esc(t)}" class="${t === ui.tag ? "on" : ""}">${t === "전체" ? "전체" : "#" + esc(t)}</a> `)
+              .join("")}</div>`
+          : ""
+      }
+      <ul class="list">
+        ${list
+          .map((e) => {
+            return `<li><a class="row" href="#/p/${encodeURIComponent(e.id)}">
+              <div class="row-main">
+                <div class="row-title">${esc(e.title)}</div>
+                <div class="row-meta">${esc(listMeta(e))}</div>
+              </div>
+            </a></li>`;
+          })
+          .join("")}
+      </ul>
+      ${list.length ? "" : `<p class="empty">글이 없습니다.</p>`}`;
+  }
+
+  // ---------- 본문 ----------
+  function sectionsHtml(e) {
+    if (e.paras && e.paras.length) {
+      return `<ol class="paras">${e.paras.map((t) => `<li><p class="p-text">${esc(t)}</p></li>`).join("")}</ol>`;
+    }
+    const blocks = [];
+    (e.sections || []).forEach((s) => blocks.push(s));
+    if (e.terms) blocks.push({ heading: "용어", terms: e.terms });
+    if (e.items) blocks.push({ heading: "일정", calendar: e.items });
+    return `<ol class="paras">${blocks
+      .map((s) => {
+        let inner = "";
+        if (s.heading) inner += `<div class="p-head">${esc(s.heading)}</div>`;
+        if (s.text) inner += `<p class="p-text">${esc(s.text)}</p>`;
+        if (s.items) inner += `<ul class="items">${s.items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+        if (s.terms)
+          inner += `<dl class="terms">${s.terms
+            .map(
+              (t) => `<dt>${esc(t.term)}</dt><dd>${esc(t.meaning)}<br /><span class="why">왜 중요한가: ${esc(t.why)}</span><span class="src">추가 ${esc(t.added)} · 출처: ${esc(t.source)}</span></dd>`
+            )
+            .join("")}</dl>`;
+        if (s.calendar)
+          inner += `<table class="plain"><thead><tr><th>날짜</th><th>일정</th><th>보는 이유</th></tr></thead><tbody>${s.calendar
+            .map((c) => `<tr><td class="nowrap">${esc(c.when)}</td><td>${esc(c.what)}</td><td>${esc(c.why)}</td></tr>`)
+            .join("")}</tbody></table>`;
+        return `<li>${inner}</li>`;
+      })
+      .join("")}</ol>`;
+  }
+
+  // ---------- 복기 노트 (판단 일지 / 관찰 목록 / 시나리오) ----------
+  function linksHtml(links) {
+    if (!links || !links.length) return "";
+    return ` <span class="lk">${links
+      .map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}</a>`)
+      .join(" · ")}</span>`;
+  }
+  function kv(label, value, links) {
+    if (!value && !(links && links.length)) return "";
+    return `<p class="kv"><span class="k">${esc(label)}</span><span class="val">${esc(value || "")}${linksHtml(links)}</span></p>`;
+  }
+  function reviewHtml(e) {
+    if (e.journal) {
+      const j = e.journal;
+      const cnt = { "맞음": 0, "틀림": 0, "진행중": 0 };
+      j.forEach((x) => { if (cnt[x.result] !== undefined) cnt[x.result] += 1; });
+      const summary = `채점 요약: 판단 ${j.length}건 가운데 맞음 ${cnt["맞음"]}건, 틀림 ${cnt["틀림"]}건, 진행중 ${cnt["진행중"]}건입니다.`;
+      return `<ol class="paras">
+        ${(e.paras || []).map((t) => `<li><p class="p-text">${esc(t)}</p></li>`).join("")}
+        <li><p class="p-text"><strong>${esc(summary)}</strong></p></li>
+        ${j
+          .map(
+            (x) => `<li>
+              <div class="p-head">${esc(dot(x.date))} · ${esc(x.subject)}</div>
+              ${kv("판단", x.judgment)}
+              ${kv("근거", x.basis)}
+              ${kv("확인 시점", x.check)}
+              ${kv("결과", `${x.result}${x.outcome ? " — " + x.outcome : ""}`, x.links)}
+            </li>`
+          )
+          .join("")}
+      </ol>`;
+    }
+    if (e.watchlist) {
+      return `<ol class="paras">
+        ${(e.paras || []).map((t) => `<li><p class="p-text">${esc(t)}</p></li>`).join("")}
+        ${e.watchlist
+          .map(
+            (x) => `<li>
+              <div class="p-head">${esc(x.condition)}</div>
+              ${kv("최신 수치", x.latest, x.links)}
+              ${kv("조건 도달", x.reached)}
+            </li>`
+          )
+          .join("")}
+      </ol>`;
+    }
+    if (e.scenarios) {
+      return `<ol class="paras">
+        ${(e.paras || []).map((t) => `<li><p class="p-text">${esc(t)}</p></li>`).join("")}
+        ${e.scenarios
+          .map(
+            (x) => `<li>
+              <div class="p-head">${esc(x.event)}${x.when ? ` <span class="when">${esc(x.when)}</span>` : ""}</div>
+              ${kv("기존 논지", x.thesis)}
+              ${kv("좋은 경우", x.good)}
+              ${kv("보통 경우", x.base)}
+              ${kv("나쁜 경우", x.bad)}
+              ${x.source ? `<p class="kv src">${esc(x.source)}${linksHtml(x.links)}</p>` : linksHtml(x.links)}
+            </li>`
+          )
+          .join("")}
+      </ol>`;
+    }
+    return null;
+  }
+
+  function postHtml(e, route) {
+    const backTab = tabHref(TAB_IDS.includes(e.kind) ? e.kind : "morning");
+    const versions = (e.versions || []).slice().sort((a, b) => {
+      const da = String(a.date || "");
+      const db = String(b.date || "");
+      if (da < db) return 1;
+      if (da > db) return -1;
+      return (Number(b.v) || 0) - (Number(a.v) || 0);
+    });
+    const related = (e.related || []).map(findEntry).filter(Boolean);
+    return `
+      <a class="back" href="${backTab}">← 목록</a>
+      <article>
+        <h2 class="post-title">${esc(e.title)}</h2>
+        <div class="post-meta"><span>${esc(postMeta(e))}</span>${(e.tags || []).map((t) => `<span class="tag">#${esc(t)}</span>`).join("")}</div>
+        <div class="post-body">
+          ${reviewHtml(e) || sectionsHtml(e)}
+          ${e.sources && e.sources.length ? `<p class="src">출처: ${e.sources.map(esc).join(" / ")}</p>` : ""}
+        </div>
+      </article>
+      ${
+        versions.length
+          ? `<section class="section"><h3>수정 기록</h3><ul class="history">${versions
+              .map(
+                (v) => `<li><span class="d">${esc(shortDot(v.date))}</span><span class="c">${esc(v.change)}${v.by ? ` <span class="by">(${esc(v.by)})</span>` : ""}</span></li>`
+              )
+              .join("")}</ul></section>`
+          : ""
+      }
+      ${
+        related.length
+          ? `<section class="section"><h3>같이 보면 좋은 글</h3><ul class="related">${related
+              .map((r) => `<li><a href="#/p/${encodeURIComponent(r.id)}"><span class="k">${esc(kindLabel(r.kind))}</span><span class="t">${esc(r.title)}</span></a></li>`)
+              .join("")}</ul></section>`
+          : ""
+      }`;
+  }
+
+  function render(keepFocus) {
+    const route = parseRoute();
+    const entry = route.view === "post" ? findEntry(route.id) : null;
+    renderTop(route, entry);
+    const main = $("#main");
+    if (route.view === "post") {
+      main.innerHTML = entry ? postHtml(entry, route) : `<p class="empty">글을 찾을 수 없습니다.</p><a class="back" href="#/">← 목록</a>`;
+    } else {
+      main.innerHTML = listHtml(route.tab);
+    }
+    const m = DATA.meta || {};
+    const base = m.title || "누적형 투자 게시판";
+    document.title = entry ? `${entry.title} - ${base}` : base;
+    if (keepFocus) {
+      const s = $("#search");
+      if (s) { s.focus(); const n = s.value.length; try { s.setSelectionRange(n, n); } catch (_) {} }
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }
+
+  // ---------- 시작 ----------
+  async function init() {
+    document.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-tag]");
+      if (t) {
+        ui.tag = t.dataset.tag;
+        render();
+      }
+    });
+    document.addEventListener("input", (e) => {
+      if (e.target.id === "search") {
+        ui.query = e.target.value;
+        render(true);
+      }
+    });
+    window.addEventListener("hashchange", () => {
+      if (!DATA) return;
+      ui.tag = "전체";
+      render();
+    });
+
+    try {
+      const res = await fetch("./data.json", { cache: "no-cache" });
+      if (!res.ok) throw new Error("data.json " + res.status);
+      DATA = await res.json();
+    } catch (err) {
+      $("#main").innerHTML = `<p class="empty">데이터를 불러오지 못했습니다. ${esc(err.message)}</p>`;
+      return;
+    }
+    ENTRIES = buildEntries(DATA);
+    render();
+
+    if ("serviceWorker" in navigator) {
+      const reg = () => navigator.serviceWorker.register("./sw.js").catch(() => {});
+      if (document.readyState === "complete") reg();
+      else window.addEventListener("load", reg);
+    }
+  }
+
+  init();
+})();
