@@ -2,7 +2,8 @@
    data.json
    - issues[]  : 날짜별 아침 글 (최신순, 맨 앞에 추가)
    - notes[]   : 위키형 노트. 같은 주제는 새 글 대신 versions[] 에 버전을 추가
-       { id, type: ticker|study|calendar, title, tags[], updated, paras[](본문 평문), sections[]|terms[]|items[](원문 보존), versions[{v,date,change,by}], related[] }
+       { id, type: ticker|study|calendar|review|goal, title, tags[], updated, paras[](본문 평문), sections[]|terms[]|items[](원문 보존), versions[{v,date,change,by}], related[] }
+   - type=goal 노트는 goals[]{id,title,category,due(YYYY-MM-DD, KST),due_label,confirmed,status(대기|진행|완료),result,why,good,bad,source{label,url}} 를 가지며 '목표' 탭에 체크리스트로 보입니다.
    - 예전 키 issues/tickers/study/calendar/bots/org 는 호환용으로 그대로 둡니다. notes 가 없으면 tickers/study 로 노트를 만듭니다. */
 (function () {
   "use strict";
@@ -17,6 +18,7 @@
     { id: "ticker", label: "종목" },
     { id: "study", label: "공부" },
     { id: "calendar", label: "일정" },
+    { id: "goal", label: "목표" },
     { id: "review", label: "복기" },
   ];
   const TAB_IDS = MAIN_TABS.map((t) => t.id);
@@ -180,6 +182,7 @@
         terms: n.terms || null,
         items: n.items || null,
         paras: n.paras || null,
+        goals: n.goals || null,
         journal: n.journal || null,
         watchlist: n.watchlist || null,
         scenarios: n.scenarios || null,
@@ -200,7 +203,7 @@
 
   // ---------- 라우팅 ----------
   // #/                 아침글
-  // #/t/<tab>          상단 탭: morning | ticker | study | calendar | review
+  // #/t/<tab>          상단 탭: morning | ticker | study | calendar | goal | review
   // #/p/<id>           본문
   // 예전 주소: #today #archive #bots -> 아침글, #tickers -> 종목, #study, #calendar, #/t/all -> 아침글
   function parseRoute() {
@@ -231,6 +234,74 @@
       </nav>`;
   }
 
+
+  // ---------- 목표 (할 일 체크리스트) ----------
+  const GOAL_DONE = "완료";
+  function todayKst() {
+    return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  }
+  function daysUntil(iso) {
+    const a = Date.parse(todayKst() + "T00:00:00Z");
+    const b = Date.parse(String(iso) + "T00:00:00Z");
+    return Math.round((b - a) / 86400000);
+  }
+  function goalBadge(g) {
+    const n = daysUntil(g.due);
+    if (g.status === GOAL_DONE) return `<span class="g-badge done">완료</span>`;
+    if (n < 0) return `<span class="g-badge late">기한 지남 ${-n}일</span>`;
+    if (n === 0) return `<span class="g-badge now">D-Day</span>`;
+    const txt = g.confirmed === false ? `D-${n} 이내` : `D-${n}`;
+    return `<span class="g-badge${n <= 3 ? " now" : n <= 14 ? " soon" : ""}">${txt}</span>`;
+  }
+  function safeUrl(u) {
+    return /^https?:\/\//i.test(String(u || "")) ? String(u) : "";
+  }
+  function goalHtml(g) {
+    const done = g.status === GOAL_DONE;
+    const u = safeUrl(g.source && g.source.url);
+    return `<li class="goal${done ? " is-done" : ""}">
+      <div class="g-top"><span class="g-box" aria-hidden="true">${done ? "☑" : "☐"}</span>${goalBadge(g)}<span class="g-cat">${esc(g.category)}</span><span class="g-status">${esc(g.status || "대기")}</span>${g.confirmed === false ? `<span class="g-unc">날짜 미확정</span>` : ""}</div>
+      <div class="g-title">${esc(g.title)}</div>
+      <div class="g-due">${esc(g.due_label || dot(g.due))}</div>
+      ${done && g.result ? `<p class="g-res"><span class="k">결과</span>${esc(g.result)}</p>` : ""}
+      ${g.why ? `<p class="g-why"><span class="k">왜 보나</span>${esc(g.why)}</p>` : ""}
+      ${g.good ? `<p class="g-sig good"><span class="k">좋은 신호</span>${esc(g.good)}</p>` : ""}
+      ${g.bad ? `<p class="g-sig bad"><span class="k">나쁜 신호</span>${esc(g.bad)}</p>` : ""}
+      ${!done && g.result ? `<p class="g-res"><span class="k">중간 결과</span>${esc(g.result)}</p>` : ""}
+      ${u ? `<p class="g-src">출처: <a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(g.source.label || u)}</a></p>` : ""}
+    </li>`;
+  }
+  function allGoals() {
+    const out = [];
+    ENTRIES.filter((e) => e.kind === "goal").forEach((e) => (e.goals || []).forEach((g) => out.push(g)));
+    return out;
+  }
+  function goalListsHtml(goals) {
+    const open = goals.filter((g) => g.status !== GOAL_DONE).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+    const done = goals.filter((g) => g.status === GOAL_DONE).sort((a, b) => (a.due < b.due ? 1 : a.due > b.due ? -1 : 0));
+    return `
+      <ul class="goals">${open.map(goalHtml).join("")}</ul>
+      ${open.length ? "" : `<p class="empty">진행할 목표가 없습니다.</p>`}
+      ${done.length ? `<details class="goals-done"><summary>완료한 목표 ${done.length}건</summary><ul class="goals">${done.map(goalHtml).join("")}</ul></details>` : ""}`;
+  }
+  function goalTabHtml() {
+    const base = allGoals();
+    const cats = ["전체"];
+    base.forEach((g) => g.category && !cats.includes(g.category) && cats.push(g.category));
+    if (!cats.includes(ui.tag)) ui.tag = "전체";
+    let list = base;
+    if (ui.tag !== "전체") list = list.filter((g) => g.category === ui.tag);
+    const q = ui.query.trim().toLowerCase();
+    if (q) list = list.filter((g) => JSON.stringify(g).toLowerCase().includes(q));
+    const intro = ENTRIES.filter((e) => e.kind === "goal").flatMap((e) => e.paras || []);
+    const openN = base.filter((g) => g.status !== GOAL_DONE).length;
+    return `
+      <div class="g-intro">${intro.map((t) => `<p>${esc(t)}</p>`).join("")}<p class="g-count">진행할 목표 ${openN}건 · 완료 ${base.length - openN}건</p></div>
+      <input class="search" id="search" type="search" placeholder="검색" value="${esc(ui.query)}" autocomplete="off" />
+      ${cats.length > 2 ? `<div class="tags">${cats.map((t) => `<a href="javascript:void 0" data-tag="${esc(t)}" class="${t === ui.tag ? "on" : ""}">${t === "전체" ? "전체" : "#" + esc(t)}</a> `).join("")}</div>` : ""}
+      ${goalListsHtml(list)}`;
+  }
+
   // ---------- 목록 ----------
   function tabEntries(tab) {
     return ENTRIES.filter((e) => e.kind === tab);
@@ -248,6 +319,7 @@
   }
 
   function listHtml(tab) {
+    if (tab === "goal") return goalTabHtml();
     const base = tabEntries(tab);
     const tags = hashTagsFor(tab, base);
     if (!tags.includes(ui.tag)) ui.tag = "전체";
@@ -394,7 +466,7 @@
         <h2 class="post-title">${esc(e.title)}</h2>
         <div class="post-meta"><span>${esc(postMeta(e))}</span>${(e.tags || []).map((t) => `<span class="tag">#${esc(t)}</span>`).join("")}</div>
         <div class="post-body">
-          ${reviewHtml(e) || sectionsHtml(e)}
+          ${e.goals ? `<div class="g-intro">${(e.paras || []).map((t) => `<p>${esc(t)}</p>`).join("")}</div>${goalListsHtml(e.goals)}` : reviewHtml(e) || sectionsHtml(e)}
           ${e.sources && e.sources.length ? `<p class="src">출처: ${e.sources.map(esc).join(" / ")}</p>` : ""}
         </div>
       </article>
