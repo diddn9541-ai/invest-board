@@ -2,7 +2,7 @@
 
 An open-source, agent-maintained **investment-notes PWA**: one dated morning post per day, plus wiki-style notes whose versions pile up so you can review how a judgment changed over time. The content is written by a small team of AI agents and published as plain JSON; the front end is vanilla HTML/CSS/JS with a service worker (network-first for `data.json`, so new posts show up on next open).
 
-**Live demo:** https://diddn9541-ai.github.io/invest-board/
+**Live demo:** https://diddn9541.github.io/invest-board/
 
 > Sample content only. The notes are summaries of AI-agent research logs about public companies and public filings. Not investment advice. Contains no personal portfolio, account or financial data.
 
@@ -49,7 +49,7 @@ flowchart TB
 
 ## Run locally
 ```bash
-git clone https://github.com/diddn9541-ai/invest-board
+git clone https://github.com/diddn9541/invest-board
 cd invest-board
 python3 -m http.server 8000   # then open http://localhost:8000
 ```
