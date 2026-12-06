@@ -29,7 +29,7 @@
 
   let DATA = null;
   let ENTRIES = []; // 목록에 보이는 모든 글 (아침글 + 노트)
-  const ui = { query: "", tag: "전체" };
+  const ui = { query: "", tag: "전체", kind: "전체", rview: "list" };
 
   // ---------- 날짜 ----------
   function dot(iso) {
@@ -214,6 +214,7 @@
     if (legacy[h]) return { view: "list", tab: legacy[h] };
     const parts = h.split("/").filter(Boolean);
     if (parts[0] === "p" && parts[1]) return { view: "post", id: parts.slice(1).join("/") };
+    if (parts[0] === "r" && parts[1]) return { view: "read", id: parts.slice(1).join("/") };
     if (parts[0] === "t" && parts[1] && TAB_IDS.includes(parts[1])) return { view: "list", tab: parts[1] };
     return { view: "list", tab: "morning" };
   }
@@ -227,6 +228,7 @@
     const title = (DATA.meta && DATA.meta.title) || "누적형 투자 게시판";
     let active = route.tab;
     if (route.view === "post" && entry) active = TAB_IDS.includes(entry.kind) ? entry.kind : "morning";
+    if (route.view === "read") active = "reads";
     const updated = boardUpdatedLabel(DATA.meta && DATA.meta.updated);
     $("#top").innerHTML = `
       <h1 class="site-title"><a href="#/">${esc(title)}</a></h1>
@@ -364,6 +366,7 @@
 
   // ---------- 읽을거리 ----------
   const READ_TOPICS = ["AI 판도", "네오클라우드", "반도체", "거시", "기업"];
+  const READ_KINDS = ["분석", "인터뷰", "스레드", "리포트", "편지", "에세이", "블로그"];
   const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
   function allReads() {
     return ((DATA && DATA.reads) || []).filter((x) => x && x.title && /^https?:\/\//i.test(String(x.url || "")));
@@ -372,34 +375,102 @@
     const t = Date.parse(String(iso) + "T00:00:00Z");
     return isNaN(t) ? "" : WEEKDAY[new Date(t).getUTCDay()];
   }
+  // 읽음 표시(이 기기에만 저장)
+  function isRead(id) {
+    try { return !!localStorage.getItem("ib_read_" + id); } catch (_) { return false; }
+  }
+  function markRead(id) {
+    try { localStorage.setItem("ib_read_" + id, "1"); } catch (_) {}
+  }
+  function findRead(id) {
+    return allReads().find((x) => x.id === id);
+  }
+  function nl2br(t) {
+    return esc(t).replace(/\n/g, "<br>");
+  }
   function readCardHtml(x) {
     const en = x.lang === "en";
-    const hasKo = Array.isArray(x.ko_points) && x.ko_points.length > 0;
+    const full = !!(x.ko_full && x.id);
+    const pts = Array.isArray(x.ko_points) ? x.ko_points : [];
     const meta = [esc(x.source || ""), en ? `<span class="r-lang">영어</span>` : `<span class="r-lang">한국어</span>`, x.minutes ? `약 ${esc(x.minutes)}분` : "", x.published ? `글 날짜 ${esc(shortDot(x.published))}` : ""]
       .filter(Boolean)
       .join(" · ");
-    const koBlock = hasKo
-      ? `<div class="r-ko"><div class="r-ko-h">한국어 정리</div><ul>${x.ko_points.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`
-      : "";
-    const badge = en && hasKo ? `<span class="r-badge">영어 원문 · 한국어 정리</span>` : en ? `<span class="r-badge">영어 원문</span>` : "";
-    // 영어 글은 한국어 제목을 크게, 원문 제목은 작게 + '원문 보기' 링크. 한국어 글은 제목이 곧 링크.
+    const badge = en ? `<span class="r-badge">${pts.length || full ? "영어 원문 · 한국어 정리" : "영어 원문"}</span>` : "";
+    const done = x.id && isRead(x.id) ? `<span class="r-done">읽음</span>` : "";
+    // 영어 글은 한국어 제목을 크게, 원문 제목은 작게. 한국어 글은 제목이 곧 원문 링크(전문 해설이 있으면 제목은 글자만).
     const head =
       en && x.title_ko
         ? `<div class="r-title plain">${esc(x.title_ko)}</div><div class="r-orig">${esc(x.title)}</div>`
+        : full
+        ? `<div class="r-title plain">${esc(x.title)}</div>`
         : `<a class="r-title" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`;
-    const link = en ? `<p class="r-open"><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a></p>` : "";
-    return `<li class="read${en ? " is-en" : ""}">
-      <div class="r-top"><span class="r-topic">${esc(x.topic || "")}</span>${x.kind ? `<span class="r-kind">${esc(x.kind)}</span>` : ""}${badge}</div>
+    const koBlock = pts.length
+      ? `<ul class="r-pts">${pts.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
+      : "";
+    const btn = full
+      ? `<a class="r-btn" href="#/r/${esc(encodeURIComponent(x.id))}">${en ? "한국어로 전문 읽기" : "쉬운 해설로 읽기"} →</a>`
+      : "";
+    const link = en || full ? `<p class="r-open"><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a></p>` : "";
+    return `<li class="read${en ? " is-en" : ""}${full ? " has-full" : ""}">
+      <div class="r-top"><span class="r-topic">${esc(x.topic || "")}</span>${x.kind ? `<span class="r-kind">${esc(x.kind)}</span>` : ""}${badge}${done}</div>
       ${head}
       <div class="r-meta">${meta}</div>
       ${x.insight ? `<p class="r-insight"><span class="k">핵심 통찰</span>${esc(x.insight)}</p>` : ""}
-      ${x.summary ? `<p class="r-sum">${esc(x.summary)}</p>` : ""}
+      ${full ? "" : x.summary ? `<p class="r-sum">${esc(x.summary)}</p>` : ""}
       ${koBlock}
-      ${x.why ? `<p class="r-why"><span class="k">왜 읽나</span>${esc(x.why)}</p>` : ""}
+      ${btn}
+      ${full ? "" : x.why ? `<p class="r-why"><span class="k">왜 읽나</span>${esc(x.why)}</p>` : ""}
       ${x.note ? `<p class="r-note">${esc(x.note)}</p>` : ""}
       ${link}
     </li>`;
   }
+
+  // ---------- 읽을거리 상세(#/r/<id>) ----------
+  function readDetailHtml(x) {
+    if (!x) return `<p class="empty">읽을거리를 찾을 수 없습니다.</p><a class="back" href="#/t/reads">← 읽을거리</a>`;
+    const f = x.ko_full;
+    const en = x.lang === "en";
+    const goals = allGoals();
+    const goalChips = (x.related_goals || [])
+      .map((gid) => goals.find((g) => g.id === gid))
+      .filter(Boolean)
+      .map((g) => `<a class="chip" href="#/t/goal">🎯 ${esc(g.title)}</a>`)
+      .join("");
+    const studyChips = (x.related_study_terms || []).map((t) => `<a class="chip" href="#/p/note-study">📘 ${esc(t)}</a>`).join("");
+    const secs = [];
+    if (f) {
+      secs.push(`<p class="rd-one">${esc(f.one_line)}</p>`);
+      if (f.background && f.background.length)
+        secs.push(`<section class="rd-sec"><h3>배경 · 왜 이 글이 나왔나</h3>${f.background.map((t) => `<p>${esc(t)}</p>`).join("")}</section>`);
+      if (f.claims && f.claims.length)
+        secs.push(`<section class="rd-sec"><h3>핵심 주장</h3><ol class="rd-claims">${f.claims.map((c) => `<li><h4>${esc(c.h)}</h4><p>${nl2br(c.p)}</p></li>`).join("")}</ol></section>`);
+      if (f.quotes && f.quotes.length)
+        secs.push(`<section class="rd-sec"><h3>원문 핵심 발언</h3>${f.quotes.map((q) => `<blockquote><p>${esc(q.ko)}</p>${q.en ? `<cite>${esc(q.en)}</cite>` : ""}</blockquote>`).join("")}</section>`);
+      if (f.analogy) secs.push(`<section class="rd-sec rd-analogy"><h3>쉬운 비유</h3><p>${esc(f.analogy)}</p></section>`);
+      if (f.counter && f.counter.length)
+        secs.push(`<section class="rd-sec"><h3>반대 시각 · 한계</h3><ul>${f.counter.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></section>`);
+      if (f.takeaways && f.takeaways.length)
+        secs.push(`<section class="rd-sec rd-take"><h3>그래서 남는 것</h3><ul>${f.takeaways.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></section>`);
+    }
+    if (x.glossary && x.glossary.length)
+      secs.push(`<section class="rd-sec rd-gloss"><h3>용어 사전</h3><dl>${x.glossary.map((g) => `<dt>${esc(g.term)}</dt><dd>${esc(g.easy)}</dd>`).join("")}</dl></section>`);
+    if (goalChips || studyChips)
+      secs.push(`<section class="rd-sec"><h3>보드에서 이어서 보기</h3><div class="chips">${goalChips}${studyChips}</div></section>`);
+    const meta = [esc(x.source || ""), en ? "영어 원문" : "한국어", x.minutes ? `원문 약 ${esc(x.minutes)}분` : "", x.published ? `글 날짜 ${esc(shortDot(x.published))}` : "", `노출 ${esc(shortDot(x.date))}`].filter(Boolean).join(" · ");
+    return `<a class="back" href="#/t/reads">← 읽을거리</a>
+      <article class="read-detail">
+        <div class="r-top"><span class="r-topic">${esc(x.topic || "")}</span>${x.kind ? `<span class="r-kind">${esc(x.kind)}</span>` : ""}${en ? `<span class="r-badge">영어 원문 · 한국어 정리</span>` : ""}</div>
+        <h2 class="rd-title">${esc(x.title_ko || x.title)}</h2>
+        ${en && x.title_ko ? `<div class="r-orig">${esc(x.title)}</div>` : ""}
+        <div class="r-meta">${meta}</div>
+        ${x.insight ? `<p class="r-insight"><span class="k">핵심 통찰</span>${esc(x.insight)}</p>` : ""}
+        ${secs.join("")}
+        ${x.note ? `<p class="r-note">${esc(x.note)}</p>` : ""}
+        <p class="rd-orig"><a class="r-btn alt" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a></p>
+        <p class="rd-disc">이 글은 원문을 읽고 정리한 한국어 해설이에요. 투자 조언이 아니에요.</p>
+      </article>`;
+  }
+
   // 아침글 바로 아래: 그 날짜의 읽을거리 카드
   function readsForDayHtml(date) {
     const list = allReads().filter((x) => x.date === date);
@@ -409,31 +480,59 @@
       <ul class="reads">${list.map(readCardHtml).join("")}</ul>
       <p class="reads-more"><a href="#/t/reads">지난 읽을거리 모두 보기 →</a></p></section>`;
   }
+
+  // 쌓인 통찰: 읽은 글의 '그래서 남는 것'을 최신순으로 모아 보기
+  function insightsViewHtml(list) {
+    const items = list.slice().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    const n = items.reduce((s, x) => s + (x.ko_full && x.ko_full.takeaways ? x.ko_full.takeaways.length : x.insight ? 1 : 0), 0);
+    return `<p class="reads-sub">지금까지 읽은 글에서 남는 것 ${n}가지를 최신순으로 모았어요. 제목을 누르면 전문 해설로 가요.</p>
+      <ul class="ins-list">${items
+        .map((x) => {
+          const t = x.ko_full && x.ko_full.takeaways && x.ko_full.takeaways.length ? x.ko_full.takeaways : x.insight ? [x.insight] : [];
+          const head = esc(x.title_ko || x.title);
+          return `<li class="ins"><div class="ins-top"><span class="ins-date">${esc(shortDot(x.date))}</span><span class="r-topic">${esc(x.topic || "")}</span>${x.kind ? `<span class="r-kind">${esc(x.kind)}</span>` : ""}</div>
+            ${x.id && x.ko_full ? `<a class="ins-title" href="#/r/${esc(encodeURIComponent(x.id))}">${head}</a>` : `<a class="ins-title" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${head}</a>`}
+            <ul>${t.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></li>`;
+        })
+        .join("")}</ul>`;
+  }
+
   function readsTabHtml() {
     const base = allReads();
     const topics = ["전체"];
     READ_TOPICS.forEach((t) => base.some((x) => x.topic === t) && topics.push(t));
     base.forEach((x) => x.topic && !topics.includes(x.topic) && topics.push(x.topic));
     if (!topics.includes(ui.tag)) ui.tag = "전체";
+    const kinds = ["전체"];
+    READ_KINDS.forEach((k) => base.some((x) => x.kind === k) && kinds.push(k));
+    if (!kinds.includes(ui.kind)) ui.kind = "전체";
     let list = base;
     if (ui.tag !== "전체") list = list.filter((x) => x.topic === ui.tag);
+    if (ui.kind !== "전체") list = list.filter((x) => x.kind === ui.kind);
     const q = ui.query.trim().toLowerCase();
     if (q) list = list.filter((x) => JSON.stringify(x).toLowerCase().includes(q));
     const days = [];
     list.forEach((x) => !days.includes(x.date) && days.push(x.date));
     days.sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
     const today = todayKst();
-    return `
-      <div class="g-intro"><p>뉴스 기사가 아니라, AI 업계의 흐름과 새 트렌드를 꿰뚫어 보게 해 주는 에세이·인터뷰·분석·리포트를 골라 둡니다. 영어 글은 한국어 정리를 함께 적었어요. 날짜별로 최신순이며, 링크는 새 창으로 열립니다. 투자 조언이 아닙니다.</p></div>
-      <input class="search" id="search" type="search" placeholder="검색" value="${esc(ui.query)}" autocomplete="off" />
-      ${topics.length > 2 ? `<div class="tags">${topics.map((t) => `<a href="javascript:void 0" data-tag="${esc(t)}" class="${t === ui.tag ? "on" : ""}">${t === "전체" ? "전체" : "#" + esc(t)}</a> `).join("")}</div>` : ""}
-      ${days
-        .map((day) => {
-          const items = list.filter((x) => x.date === day);
-          return `<section class="reads-group"><h3 class="reads-date">${esc(shortDot(day))} (${weekdayOf(day)})${day === today ? " · 오늘" : ""}<span>${items.length}편</span></h3><ul class="reads">${items.map(readCardHtml).join("")}</ul></section>`;
-        })
-        .join("")}
+    const view = ui.rview === "insights" ? "insights" : "list";
+    const body =
+      view === "insights"
+        ? list.length ? insightsViewHtml(list) : `<p class="empty">조건에 맞는 글이 없습니다.</p>`
+        : `${days
+            .map((day) => {
+              const items = list.filter((x) => x.date === day);
+              return `<section class="reads-group"><h3 class="reads-date">${esc(shortDot(day))} (${weekdayOf(day)})${day === today ? " · 오늘" : ""}<span>${items.length}편</span></h3><ul class="reads">${items.map(readCardHtml).join("")}</ul></section>`;
+            })
+            .join("")}
       ${days.length ? "" : `<p class="empty">읽을거리가 없습니다.</p>`}`;
+    return `
+      <div class="g-intro"><p>뉴스 기사가 아니라, AI 업계의 흐름과 새 트렌드를 꿰뚫어 보게 해 주는 에세이·인터뷰·분석·리포트를 골라 둡니다. 영어 글은 한국어 전문 해설을 함께 적었어요. 투자 조언이 아닙니다.</p></div>
+      <div class="seg" role="tablist"><a href="javascript:void 0" data-rview="list" class="${view === "list" ? "on" : ""}">글 목록</a><a href="javascript:void 0" data-rview="insights" class="${view === "insights" ? "on" : ""}">쌓인 통찰</a></div>
+      <input class="search" id="search" type="search" placeholder="검색" value="${esc(ui.query)}" autocomplete="off" />
+      ${topics.length > 2 ? `<div class="tags">${topics.map((t) => `<a href="javascript:void 0" data-tag="${esc(t)}" class="${t === ui.tag ? "on" : ""}">${t === "전체" ? "주제 전체" : "#" + esc(t)}</a> `).join("")}</div>` : ""}
+      ${kinds.length > 2 ? `<div class="tags kinds">${kinds.map((k) => `<a href="javascript:void 0" data-kind="${esc(k)}" class="${k === ui.kind ? "on" : ""}">${k === "전체" ? "종류 전체" : esc(k)}</a> `).join("")}</div>` : ""}
+      ${body}`;
   }
 
   // ---------- 목록 ----------
@@ -629,7 +728,11 @@
     const entry = route.view === "post" ? findEntry(route.id) : null;
     renderTop(route, entry);
     const main = $("#main");
-    if (route.view === "post") {
+    if (route.view === "read") {
+      const rd = findRead(route.id);
+      main.innerHTML = readDetailHtml(rd);
+      if (rd) { markRead(rd.id); document.title = `${rd.title_ko || rd.title} - ${(DATA.meta && DATA.meta.title) || "누적형 투자 게시판"}`; }
+    } else if (route.view === "post") {
       main.innerHTML = entry ? postHtml(entry, route) : `<p class="empty">글을 찾을 수 없습니다.</p><a class="back" href="#/">← 목록</a>`;
     } else {
       main.innerHTML = listHtml(route.tab);
@@ -642,7 +745,7 @@
     }
     const m = DATA.meta || {};
     const base = m.title || "누적형 투자 게시판";
-    document.title = entry ? `${entry.title} - ${base}` : base;
+    if (route.view !== "read") document.title = entry ? `${entry.title} - ${base}` : base;
     if (keepFocus) {
       const s = $("#search");
       if (s) { s.focus(); const n = s.value.length; try { s.setSelectionRange(n, n); } catch (_) {} }
@@ -659,6 +762,18 @@
       if (t) {
         ui.tag = t.dataset.tag;
         render();
+        return;
+      }
+      const k = e.target.closest("[data-kind]");
+      if (k) {
+        ui.kind = k.dataset.kind;
+        render();
+        return;
+      }
+      const v = e.target.closest("[data-rview]");
+      if (v) {
+        ui.rview = v.dataset.rview;
+        render();
       }
     });
     document.addEventListener("input", (e) => {
@@ -670,6 +785,7 @@
     window.addEventListener("hashchange", () => {
       if (!DATA) return;
       ui.tag = "전체";
+      ui.kind = "전체";
       render();
     });
 
