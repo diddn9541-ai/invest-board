@@ -216,6 +216,7 @@
     const parts = h.split("/").filter(Boolean);
     if (parts[0] === "p" && parts[1]) return { view: "post", id: parts.slice(1).join("/") };
     if (parts[0] === "r" && parts[1]) return { view: "read", id: parts.slice(1).join("/") };
+    if (parts[0] === "i" && parts[1]) return { view: "theme", id: parts.slice(1).join("/") };
     if (parts[0] === "t" && parts[1] && TAB_IDS.includes(parts[1])) return { view: "list", tab: parts[1] };
     return { view: "list", tab: "morning" };
   }
@@ -229,7 +230,7 @@
     const title = (DATA.meta && DATA.meta.title) || "누적형 투자 게시판";
     let active = route.tab;
     if (route.view === "post" && entry) active = TAB_IDS.includes(entry.kind) ? entry.kind : "morning";
-    if (route.view === "read") active = "reads";
+    if (route.view === "read" || route.view === "theme") active = "reads";
     const updated = boardUpdatedLabel(DATA.meta && DATA.meta.updated);
     $("#top").innerHTML = `
       <h1 class="site-title"><a href="#/">${esc(title)}</a></h1>
@@ -505,30 +506,111 @@
   }
 
   // 쌓인 통찰: 읽은 글의 '그래서 남는 것'을 최신순으로 모아 보기
-  // ---------- 쌓인 통찰: 읽고 남은 것만 적어 둔 노트 ----------
+  // ---------- 쌓인 통찰: 테마별 '지금까지의 결론' 노트 ----------
+  // data.insight_themes[] = {id,title,one_line,view,view_updated,changes[{date,text}],evidence[{id,text,reads[],key,status,superseded_by?,note?}]}
+  // 글이 100편, 1000편이 되어도 화면에는 테마 몇 개의 결론만 먼저 보이고, 근거는 테마를 열었을 때 핵심 3~5개만, 나머지는 접어 둔다.
+  const ST_LABEL = { strengthened: "강화됨", superseded: "뒤집힘" };
   function monthDay(iso) {
     const m = String(iso || "").match(/^\d{4}-(\d{2})-(\d{2})/);
     return m ? `${Number(m[1])}월 ${Number(m[2])}일` : String(iso || "");
   }
-  function insightsViewHtml(list) {
-    const items = list.slice().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-    const linesOf = (x) => (x.ko_full && x.ko_full.takeaways && x.ko_full.takeaways.length ? x.ko_full.takeaways : x.insight ? [x.insight] : []);
-    const n = items.reduce((s, x) => s + linesOf(x).length, 0);
-    const days = [];
-    items.forEach((x) => !days.includes(x.date) && days.push(x.date));
-    return `<p class="reads-sub">읽고 남은 것만 적어 뒀어요. ${n}줄이에요. 제목을 누르면 해설로 가요.</p>
-      <div class="nb">${days
+  function themes() {
+    return Array.isArray(DATA && DATA.insight_themes) ? DATA.insight_themes : [];
+  }
+  function evReads(e) {
+    return (e.reads || []).map(findRead).filter(Boolean);
+  }
+  function evDate(e) {
+    return evReads(e).reduce((m, r) => (r.date > m ? r.date : m), "");
+  }
+  function evSourceHtml(e) {
+    const rs = evReads(e);
+    const links = rs.map((r) => {
+      const label = `${esc(srcShort(r.source))} ${esc(shortDot(r.date))}`;
+      return r.id && r.ko_full ? `<a href="#/r/${esc(encodeURIComponent(r.id))}">${label}</a>` : `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+    });
+    return links.join(", ");
+  }
+  function evItemHtml(e, th, opts) {
+    const st = e.status === "strengthened" ? `<span class="ev-st">강화됨 · 글 ${(e.reads || []).length}편이 같은 방향</span>` : "";
+    let sup = "";
+    if (e.status === "superseded") {
+      const to = (th.evidence || []).find((x) => x.id === e.superseded_by);
+      sup = `<p class="ev-sup"><span class="ev-st">뒤집힘</span> ${e.note ? escK(e.note) + " " : ""}${to ? `지금은 이렇게 봐요. ${escK(to.text)}` : ""}</p>`;
+    }
+    const themeTag = opts && opts.withTheme ? `<a class="ev-th" href="#/i/${esc(encodeURIComponent(th.id))}">${esc(th.title)}</a> · ` : "";
+    return `<li class="ev${e.status === "superseded" ? " is-super" : ""}"><p class="ev-text">${escK(e.text)}</p>${sup}<p class="ev-src">${themeTag}${evSourceHtml(e)}${st ? " · " + st : ""}</p></li>`;
+  }
+  function themeLast(th) {
+    return th.view_updated || evDateMax(th);
+  }
+  function evDateMax(th) {
+    return (th.evidence || []).reduce((m, e) => (evDate(e) > m ? evDate(e) : m), "");
+  }
+  // 최근 7일에 '결론이 바뀐' 기록
+  function weekChangesHtml() {
+    const today = todayKst();
+    const from = new Date(Date.parse(today + "T00:00:00Z") - 6 * 86400000).toISOString().slice(0, 10);
+    const rows = [];
+    themes().forEach((th) => (th.changes || []).forEach((c) => c.date >= from && c.date <= today && rows.push({ th, c })));
+    rows.sort((a, b) => (a.c.date < b.c.date ? 1 : a.c.date > b.c.date ? -1 : 0));
+    if (!rows.length) return "";
+    const li = (r) => `<li><span class="wk-d">${esc(shortDot(r.c.date))}</span><a class="wk-t" href="#/i/${esc(encodeURIComponent(r.th.id))}">${esc(r.th.title)}</a><span class="wk-x">${escK(r.c.text)}</span></li>`;
+    const head = rows.slice(0, 3), rest = rows.slice(3);
+    return `<section class="wk"><h3 class="wk-h">이번 주 바뀐 생각</h3><ul>${head.map(li).join("")}</ul>${rest.length ? `<details class="wk-more"><summary>${rest.length}개 더 보기</summary><ul>${rest.map(li).join("")}</ul></details>` : ""}</section>`;
+  }
+  // 검색: 근거 문장·출처 글 제목·테마 결론을 훑는다
+  function insightSearchHtml(q) {
+    const hits = [];
+    themes().forEach((th) =>
+      (th.evidence || []).forEach((e) => {
+        const hay = (e.text + " " + (e.note || "") + " " + th.title + " " + th.view + " " + evReads(e).map((r) => `${r.title} ${r.title_ko || ""} ${r.source || ""}`).join(" ")).toLowerCase();
+        if (hay.includes(q)) hits.push({ th, e });
+      })
+    );
+    const shown = ui.query.trim();
+    if (!hits.length) return `<p class="empty">‘${esc(shown)}’에 맞는 통찰이 없어요.</p>`;
+    return `<p class="reads-sub">‘${esc(shown)}’ 근거 ${hits.length}개</p><ul class="ev-list">${hits.map((h) => evItemHtml(h.e, h.th, { withTheme: true })).join("")}</ul>`;
+  }
+  function insightThemesHtml() {
+    const q = ui.query.trim().toLowerCase();
+    if (q) return insightSearchHtml(q);
+    const ths = themes();
+    const placed = new Set();
+    ths.forEach((th) => (th.evidence || []).forEach((e) => (e.reads || []).forEach((r) => placed.add(r))));
+    const loose = allReads().filter((x) => x.ko_full && x.id && !placed.has(x.id));
+    const totalEv = ths.reduce((s, th) => s + (th.evidence || []).length, 0);
+    if (!ths.length)
+      return `<p class="empty">아직 정리된 테마가 없어요.</p>`;
+    return `${weekChangesHtml()}
+      <p class="reads-sub">읽은 글 ${allReads().length}편에서 남은 근거 ${totalEv}개를 테마 ${ths.length}개로 묶었어요. 테마마다 ‘지금까지의 결론’이 맨 위에 있어요.</p>
+      <ul class="th-list">${ths
+        .slice()
+        .sort((a, b) => (themeLast(a) < themeLast(b) ? 1 : themeLast(a) > themeLast(b) ? -1 : 0))
         .map(
-          (day) => `<section class="nb-day"><h3 class="nb-date">${escK(monthDay(day))}</h3>${items
-            .filter((x) => x.date === day)
-            .map((x) => {
-              const head = escK(x.title_ko || x.title);
-              const link = x.id && x.ko_full ? `href="#/r/${esc(encodeURIComponent(x.id))}"` : `href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"`;
-              return `<article class="ins"><a class="nb-title" ${link}>${head}</a><p class="nb-src">${[escK(srcShort(x.source)), x.kind ? escK(x.kind) : ""].filter(Boolean).join(" · ")}</p>${linesOf(x).map((s) => `<p class="nb-line">${escK(s)}</p>`).join("")}</article>`;
-            })
-            .join("")}</section>`
+          (th) => `<li class="th"><a href="#/i/${esc(encodeURIComponent(th.id))}"><h4 class="th-title">${esc(th.title)}</h4><p class="th-one">${escK(th.one_line)}</p><p class="th-meta">근거 ${(th.evidence || []).length}개 · ${esc(shortDot(themeLast(th)))} 갱신</p></a></li>`
         )
-        .join("")}</div>`;
+        .join("")}</ul>
+      ${loose.length ? `<p class="reads-sub loose">아직 테마에 넣지 못한 글 ${loose.length}편: ${loose.map((x) => `<a href="#/r/${esc(encodeURIComponent(x.id))}">${escK(x.title_ko || x.title)}</a>`).join(" · ")}</p>` : ""}`;
+  }
+  // 테마 한 편(#/i/<id>)
+  function themeDetailHtml(th) {
+    if (!th) return `<p class="empty">테마를 찾을 수 없어요.</p><a class="back" href="#/t/reads">← 쌓인 통찰</a>`;
+    const evs = th.evidence || [];
+    const keys = evs.filter((e) => e.key && e.status !== "superseded");
+    const more = evs.filter((e) => !(e.key && e.status !== "superseded")).sort((a, b) => (a.status === "superseded") - (b.status === "superseded") || (evDate(a) < evDate(b) ? 1 : -1));
+    const changes = (th.changes || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
+    return `<a class="back" href="#/t/reads">← 쌓인 통찰</a>
+      <article class="read-detail theme-detail">
+        <p class="rd-kicker">쌓인 통찰 · 테마</p>
+        <h2 class="rd-title">${esc(th.title)}</h2>
+        <p class="th-viewlabel">지금까지의 결론 · ${esc(monthDay(th.view_updated))} 고침</p>
+        <p class="th-view">${escK(th.view)}</p>
+        <h3 class="th-h">핵심 근거</h3>
+        <ul class="ev-list">${keys.map((e) => evItemHtml(e, th)).join("")}</ul>
+        ${more.length ? `<details class="ev-more"><summary>근거 더 보기 (${more.length})</summary><ul class="ev-list">${more.map((e) => evItemHtml(e, th)).join("")}</ul></details>` : ""}
+        ${changes.length ? `<footer class="rd-foot"><p class="rd-label">결론이 바뀐 기록</p>${changes.map((c) => `<p class="th-chg"><span>${esc(shortDot(c.date))}</span> ${escK(c.text)}</p>`).join("")}</footer>` : ""}
+      </article>`;
   }
 
   function readsTabHtml() {
@@ -552,7 +634,7 @@
     const view = ui.rview === "insights" ? "insights" : "list";
     const body =
       view === "insights"
-        ? list.length ? insightsViewHtml(list) : `<p class="empty">조건에 맞는 글이 없습니다.</p>`
+        ? insightThemesHtml()
         : `${days
             .map((day) => {
               const items = list.filter((x) => x.date === day);
@@ -563,9 +645,9 @@
     return `
       <p class="reads-intro">뉴스 기사 말고, 흐름을 읽게 해 주는 글만 골라 둬요. 영어 글은 한국어 해설로 읽을 수 있어요. 투자 조언이 아니에요.</p>
       <div class="seg" role="tablist"><a href="javascript:void 0" data-rview="list" class="${view === "list" ? "on" : ""}">글 목록</a><a href="javascript:void 0" data-rview="insights" class="${view === "insights" ? "on" : ""}">쌓인 통찰</a></div>
-      <input class="search" id="search" type="search" placeholder="검색" value="${escK(ui.query)}" autocomplete="off" />
-      ${topics.length > 2 ? `<div class="tags">${topics.map((t) => `<a href="javascript:void 0" data-tag="${escK(t)}" class="${t === ui.tag ? "on" : ""}">${t === "전체" ? "전체" : escK(t)}</a> `).join("")}</div>` : ""}
-      ${kinds.length > 2 ? `<div class="tags kinds">${kinds.map((k) => `<a href="javascript:void 0" data-kind="${escK(k)}" class="${k === ui.kind ? "on" : ""}">${k === "전체" ? "모든 종류" : escK(k)}</a> `).join("")}</div>` : ""}
+      <input class="search" id="search" type="search" placeholder="${view === "insights" ? "통찰 검색 (예: 칩, 계약, 수출)" : "검색"}" value="${esc(ui.query)}" autocomplete="off" />
+      ${view === "list" && topics.length > 2 ? `<div class="tags">${topics.map((t) => `<a href="javascript:void 0" data-tag="${esc(t)}" class="${t === ui.tag ? "on" : ""}">${t === "전체" ? "전체" : escK(t)}</a> `).join("")}</div>` : ""}
+      ${view === "list" && kinds.length > 2 ? `<div class="tags kinds">${kinds.map((k) => `<a href="javascript:void 0" data-kind="${escK(k)}" class="${k === ui.kind ? "on" : ""}">${k === "전체" ? "모든 종류" : escK(k)}</a> `).join("")}</div>` : ""}
       ${body}`;
   }
 
@@ -761,12 +843,16 @@
     const route = parseRoute();
     const entry = route.view === "post" ? findEntry(route.id) : null;
     renderTop(route, entry);
-    document.body.classList.toggle("paper", route.view === "read" || (route.view === "list" && route.tab === "reads"));
+    document.body.classList.toggle("paper", route.view === "read" || route.view === "theme" || (route.view === "list" && route.tab === "reads"));
     const main = $("#main");
     if (route.view === "read") {
       const rd = findRead(route.id);
       main.innerHTML = readDetailHtml(rd);
       if (rd) { markRead(rd.id); document.title = `${rd.title_ko || rd.title} - ${(DATA.meta && DATA.meta.title) || "누적형 투자 게시판"}`; }
+    } else if (route.view === "theme") {
+      const th = themes().find((t) => t.id === route.id);
+      main.innerHTML = themeDetailHtml(th);
+      if (th) document.title = `${th.title} - ${(DATA.meta && DATA.meta.title) || "누적형 투자 게시판"}`;
     } else if (route.view === "post") {
       main.innerHTML = entry ? postHtml(entry, route) : `<p class="empty">글을 찾을 수 없습니다.</p><a class="back" href="#/">← 목록</a>`;
     } else {
@@ -780,7 +866,7 @@
     }
     const m = DATA.meta || {};
     const base = m.title || "누적형 투자 게시판";
-    if (route.view !== "read") document.title = entry ? `${entry.title} - ${base}` : base;
+    if (route.view !== "read" && route.view !== "theme") document.title = entry ? `${entry.title} - ${base}` : base;
     if (keepFocus) {
       const s = $("#search");
       if (s) { s.focus(); const n = s.value.length; try { s.setSelectionRange(n, n); } catch (_) {} }
@@ -792,6 +878,8 @@
   // ---------- 시작 ----------
   async function init() {
     initSwipe();
+    // 링크를 가로로 끌다가 링크 끌어놓기(드래그)로 넘어가 화면이 사라지는 일을 막는다
+    document.addEventListener("dragstart", (e) => { if (e.target && e.target.closest && e.target.closest("a")) e.preventDefault(); });
     document.addEventListener("click", (e) => {
       const gb = e.target.closest("[data-gl]");
       if (gb) {

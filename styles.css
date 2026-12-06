@@ -203,15 +203,49 @@ body.paper, .paper .search { font-family: "Pretendard Variable", Pretendard, -ap
 .reads-day .reads { border-top: 1px solid var(--line); }
 .reads-day .read .r-title { font-size: 17px; }
 
-/* 쌓인 통찰: 읽고 남은 것만 적은 노트 */
-.nb { margin-top: 6px; }
-.nb-day { margin-top: 30px; }
-.nb-date { margin: 0 0 4px; font-size: 13px; font-weight: 500; color: var(--sub); }
-.ins { padding: 16px 0 18px; border-bottom: 1px solid var(--line); }
-.nb-day .ins:last-child { border-bottom: 0; }
-.nb-title { display: block; font-family: "Noto Serif KR", "Nanum Myeongjo", serif; font-size: 16.5px; line-height: 1.5; font-weight: 700; letter-spacing: -0.2px; word-break: keep-all; }
-.nb-src { margin: 3px 0 10px; font-size: 12.5px; color: var(--sub); }
-.nb-line { margin: 0 0 8px; padding-left: 12px; border-left: 2px solid #e2d6c3; font-size: 15.5px; line-height: 1.75; color: var(--ink); word-break: keep-all; }
+/* 쌓인 통찰: 테마별 '지금까지의 결론' 노트 */
+.wk { margin: 18px 0 6px; padding: 14px 0 6px; border-top: 1px solid var(--line); }
+.wk-h { margin: 0 0 8px; font-size: 13px; font-weight: 500; color: var(--accent); letter-spacing: .3px; }
+.wk ul { list-style: none; margin: 0; padding: 0; }
+.wk li { margin: 0 0 10px; font-size: 14.5px; line-height: 1.65; color: var(--ink); word-break: keep-all; }
+.wk-d { display: inline-block; min-width: 42px; color: var(--sub); font-size: 13px; }
+.wk-t { font-weight: 700; margin-right: 6px; }
+.wk-x { color: #5a5249; }
+.wk-more { margin-top: 2px; }
+.wk-more > summary { padding: 4px 0 10px; font-size: 13.5px; color: #6c6358; cursor: pointer; list-style: none; }
+.wk-more > summary::-webkit-details-marker { display: none; }
+.wk-more > summary::after { content: " ▾"; color: var(--sub); }
+.wk-more[open] > summary::after { content: " ▴"; }
+.th-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.th { border-bottom: 1px solid var(--line); }
+.th:last-child { border-bottom: 0; }
+.th a { display: block; padding: 18px 0 19px; }
+.th-title { margin: 0; font-family: "Noto Serif KR", "Nanum Myeongjo", "Apple SD Gothic Neo", serif; font-size: 19px; line-height: 1.45; font-weight: 700; letter-spacing: -0.3px; word-break: keep-all; }
+.th-one { margin: 6px 0 0; font-size: 15.5px; line-height: 1.7; color: #5a5249; word-break: keep-all; }
+.th-meta { margin: 8px 0 0; font-size: 12.5px; color: var(--sub); }
+.reads-sub.loose { margin-top: 18px; line-height: 1.8; }
+.reads-sub.loose a { text-decoration: underline; text-underline-offset: 3px; }
+.th-viewlabel { margin: 26px 0 8px; font-size: 12.5px; color: var(--accent); letter-spacing: .2px; }
+.th-view { margin: 0; padding-left: 16px; border-left: 3px solid #cdb99a; font-family: "Noto Serif KR", "Nanum Myeongjo", "Apple SD Gothic Neo", serif; font-size: 17.5px; line-height: 1.85; letter-spacing: -0.2px; color: var(--text); word-break: keep-all; }
+.th-h { margin: 2.2em 0 .4em; font-size: 19px; font-weight: 700; letter-spacing: -0.3px; }
+.ev-list { list-style: none; margin: 0; padding: 0; }
+.ev { padding: 15px 0 16px; border-bottom: 1px solid var(--line); }
+.ev:last-child { border-bottom: 0; }
+.ev-text { margin: 0; font-size: 16.5px; line-height: 1.8; color: var(--ink); word-break: keep-all; }
+.ev-sup { margin: 6px 0 0; font-size: 14.5px; line-height: 1.7; color: #5a5249; word-break: keep-all; }
+.ev-src { margin: 7px 0 0; font-size: 12.5px; line-height: 1.7; color: var(--sub); }
+.ev-src a { text-decoration: underline; text-decoration-color: #cdb99a; text-underline-offset: 3px; }
+.ev-st { color: var(--accent); }
+.ev.is-super .ev-text { color: #9a9185; text-decoration: line-through; text-decoration-color: #cfc5b4; }
+.ev-more { margin-top: 10px; border-top: 1px solid var(--line); }
+.ev-more > summary { padding: 14px 0; font-size: 14.5px; color: #6c6358; cursor: pointer; list-style: none; }
+.ev-more > summary::-webkit-details-marker { display: none; }
+.ev-more > summary::after { content: " ▾"; color: var(--sub); }
+.ev-more[open] > summary::after { content: " ▴"; }
+.ev-more .ev-text { font-size: 15.5px; }
+.th-chg { margin: 0 0 6px; font-size: 13.5px; line-height: 1.7; word-break: keep-all; }
+.th-chg span { display: inline-block; min-width: 42px; color: #a39a8c; }
+.theme-detail .rd-foot .rd-label { margin-bottom: 6px; font-size: 12px; letter-spacing: .3px; }
 
 /* ---------- 상세: 한 편의 칼럼 ---------- */
 .paper .back { color: var(--sub); font-size: 14px; }
