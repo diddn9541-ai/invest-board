@@ -5,6 +5,7 @@
        { id, type: ticker|study|calendar|review|goal, title, tags[], updated, paras[](본문 평문), sections[]|terms[]|items[](원문 보존), versions[{v,date,change,by}], related[] }
    - type=goal 노트는 goals[]{id,title,category,due(YYYY-MM-DD, KST),due_label,confirmed,status(대기|진행|완료),result,why,good,bad,source{label,url}} 를 가지며 '목표' 탭에 체크리스트로 보입니다.
    - reads[] : 읽을거리 카드. {date(KST 노출일), published, title, url(https), source, lang(ko|en), topic, summary, why, minutes, note, kind(분석|인터뷰|스레드|리포트|편지|에세이|블로그), insight(핵심 통찰 한 줄, 필수), title_ko(영어 글의 한국어 제목), ko_points[3~5줄 한국어 정리, 영어 글은 필수]}. 아침글 아래 '오늘의 읽을거리'와 '읽을거리' 탭에 보입니다. reads 가 없어도 동작합니다.
+   - reads[].ko_full = {dek, blocks[{t:p|h|q|n, x, who?, en?}], takeaways[1~3]} (칼럼형 한국어 해설, 2026-12-07). 본문 {{표시|glossary term}} 은 탭하면 풀이가 펼쳐집니다. 자세한 규칙은 tools/README_UPDATE.md.
    - 예전 키 issues/tickers/study/calendar/bots/org 는 호환용으로 그대로 둡니다. notes 가 없으면 tickers/study 로 노트를 만듭니다. */
 (function () {
   "use strict";
@@ -385,89 +386,111 @@
   function findRead(id) {
     return allReads().find((x) => x.id === id);
   }
+  // 한국어 본문의 '작은따옴표' 쌍을 ‘ ’ 로 (영어 원문에는 쓰지 않음)
+  const tq = (s) => String(s == null ? "" : s).replace(/'([^'\n]{1,80}?)'/g, "\u2018$1\u2019");
+  const escK = (s) => esc(tq(s));
   function nl2br(t) {
-    return esc(t).replace(/\n/g, "<br>");
+    return escK(t).replace(/\n/g, "<br>");
   }
-  function readCardHtml(x) {
-    const en = x.lang === "en";
-    const full = !!(x.ko_full && x.id);
-    const pts = Array.isArray(x.ko_points) ? x.ko_points : [];
-    const meta = [esc(x.source || ""), en ? `<span class="r-lang">영어</span>` : `<span class="r-lang">한국어</span>`, x.minutes ? `약 ${esc(x.minutes)}분` : "", x.published ? `글 날짜 ${esc(shortDot(x.published))}` : ""]
-      .filter(Boolean)
-      .join(" · ");
-    const badge = en ? `<span class="r-badge">${pts.length || full ? "영어 원문 · 한국어 정리" : "영어 원문"}</span>` : "";
-    const done = x.id && isRead(x.id) ? `<span class="r-done">읽음</span>` : "";
-    // 영어 글은 한국어 제목을 크게, 원문 제목은 작게. 한국어 글은 제목이 곧 원문 링크(전문 해설이 있으면 제목은 글자만).
-    const head =
-      en && x.title_ko
-        ? `<div class="r-title plain">${esc(x.title_ko)}</div><div class="r-orig">${esc(x.title)}</div>`
-        : full
-        ? `<div class="r-title plain">${esc(x.title)}</div>`
-        : `<a class="r-title" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`;
-    const koBlock = pts.length
-      ? `<ul class="r-pts">${pts.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
-      : "";
-    const btn = full
-      ? `<a class="r-btn" href="#/r/${esc(encodeURIComponent(x.id))}">${en ? "한국어로 전문 읽기" : "쉬운 해설로 읽기"} →</a>`
-      : "";
-    const link = en || full ? `<p class="r-open"><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a></p>` : "";
-    return `<li class="read${en ? " is-en" : ""}${full ? " has-full" : ""}">
-      <div class="r-top"><span class="r-topic">${esc(x.topic || "")}</span>${x.kind ? `<span class="r-kind">${esc(x.kind)}</span>` : ""}${badge}${done}</div>
-      ${head}
-      <div class="r-meta">${meta}</div>
-      ${x.insight ? `<p class="r-insight"><span class="k">핵심 통찰</span>${esc(x.insight)}</p>` : ""}
-      ${full ? "" : x.summary ? `<p class="r-sum">${esc(x.summary)}</p>` : ""}
-      ${koBlock}
-      ${btn}
-      ${full ? "" : x.why ? `<p class="r-why"><span class="k">왜 읽나</span>${esc(x.why)}</p>` : ""}
-      ${x.note ? `<p class="r-note">${esc(x.note)}</p>` : ""}
-      ${link}
-    </li>`;
+  // 출처 이름만 짧게: "Dario Amodei (Anthropic CEO) 본인 에세이" → "Dario Amodei"
+  function srcShort(s) {
+    return String(s || "").split(" (")[0].trim();
+  }
+  // ---- 본문 블록 ----
+  // ko_full.blocks = [{t:"p"|"h"|"q"|"n", x, who?, en?}]. 예전 형식(one_line/background/claims…)도 읽기만은 되게 변환.
+  function koBlocks(f) {
+    if (Array.isArray(f.blocks) && f.blocks.length) return f.blocks;
+    const b = [];
+    (f.background || []).forEach((t) => b.push({ t: "p", x: t }));
+    (f.claims || []).forEach((c) => { b.push({ t: "h", x: c.h }); b.push({ t: "p", x: String(c.p || "").replace(/\n/g, " ") }); });
+    (f.quotes || []).forEach((q) => b.push({ t: "q", x: q.ko, who: "", en: q.en }));
+    if (f.analogy) b.push({ t: "p", x: f.analogy });
+    (f.counter || []).forEach((t) => b.push({ t: "p", x: t }));
+    return b;
+  }
+  function koDek(f) {
+    return f.dek || f.one_line || "";
+  }
+  function koMinutes(f) {
+    const chars = koBlocks(f).reduce((s, b) => s + String(b.x || "").length, 0) + koDek(f).length;
+    return Math.max(2, Math.round(chars / 450));
+  }
+  // 본문 글 안의 {{표시|용어사전 키}} → 탭하면 풀이가 펼쳐지는 용어
+  function inlineHtml(text, glossary) {
+    const gl = glossary || [];
+    let out = "", last = 0, m;
+    const re = /\{\{([^}|]+)(?:\|([^}]+))?\}\}/g;
+    const raw = tq(text);
+    while ((m = re.exec(raw))) {
+      out += escK(raw.slice(last, m.index));
+      const shown = m[1].trim(), key = (m[2] || m[1]).trim();
+      const g = gl.find((t) => t.term === key);
+      out += g
+        ? `<button type="button" class="gl" aria-expanded="false" data-gl>${escK(shown)}</button><span class="gl-note" hidden>(${escK(g.easy)})</span>`
+        : escK(shown);
+      last = m.index + m[0].length;
+    }
+    return out + escK(raw.slice(last));
+  }
+  function blockHtml(b, gl) {
+    const x = b.x || "";
+    if (b.t === "h") return `<h3>${escK(x)}</h3>`;
+    if (b.t === "q")
+      return `<figure class="pq"><blockquote>${escK(x)}</blockquote>${b.who || b.en ? `<figcaption>${b.who ? `— ${escK(b.who)}` : ""}${b.en ? `<span class="en" lang="en">${esc(b.en)}</span>` : ""}</figcaption>` : ""}</figure>`;
+    if (b.t === "n") return `<p class="ed-note">${inlineHtml(x, gl)}</p>`;
+    return `<p>${inlineHtml(x, gl)}</p>`;
   }
 
-  // ---------- 읽을거리 상세(#/r/<id>) ----------
+  // ---------- 읽을거리 카드(목록) ----------
+  function readCardHtml(x) {
+    const full = !!(x.ko_full && x.id);
+    const en = x.lang === "en";
+    const title = en && x.title_ko ? x.title_ko : x.title;
+    const lead = x.insight || x.summary || "";
+    const read = full && isRead(x.id);
+    const meta = [escK(srcShort(x.source)), x.kind ? escK(x.kind) : "", x.minutes ? `${escK(x.minutes)}분` : "", full ? "" : "원문 ↗"].filter(Boolean).join(" · ");
+    const inner = `<h4 class="r-title">${escK(title)}</h4>${lead ? `<p class="r-insight">${escK(lead)}</p>` : ""}<p class="r-meta">${meta}${read ? `<span class="r-done"> · 읽음</span>` : ""}</p>`;
+    return full
+      ? `<li class="read${read ? " is-read" : ""}"><a class="r-link" href="#/r/${esc(encodeURIComponent(x.id))}">${inner}</a></li>`
+      : `<li class="read"><a class="r-link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${inner}</a></li>`;
+  }
+
+  // ---------- 읽을거리 상세(#/r/<id>) : 칼럼처럼 읽히는 한 편의 글 ----------
   function readDetailHtml(x) {
     if (!x) return `<p class="empty">읽을거리를 찾을 수 없습니다.</p><a class="back" href="#/t/reads">← 읽을거리</a>`;
     const f = x.ko_full;
     const en = x.lang === "en";
+    const gl = x.glossary || [];
     const goals = allGoals();
-    const goalChips = (x.related_goals || [])
-      .map((gid) => goals.find((g) => g.id === gid))
-      .filter(Boolean)
-      .map((g) => `<a class="chip" href="#/t/goal">🎯 ${esc(g.title)}</a>`)
-      .join("");
-    const studyChips = (x.related_study_terms || []).map((t) => `<a class="chip" href="#/p/note-study">📘 ${esc(t)}</a>`).join("");
-    const secs = [];
-    if (f) {
-      secs.push(`<p class="rd-one">${esc(f.one_line)}</p>`);
-      if (f.background && f.background.length)
-        secs.push(`<section class="rd-sec"><h3>배경 · 왜 이 글이 나왔나</h3>${f.background.map((t) => `<p>${esc(t)}</p>`).join("")}</section>`);
-      if (f.claims && f.claims.length)
-        secs.push(`<section class="rd-sec"><h3>핵심 주장</h3><ol class="rd-claims">${f.claims.map((c) => `<li><h4>${esc(c.h)}</h4><p>${nl2br(c.p)}</p></li>`).join("")}</ol></section>`);
-      if (f.quotes && f.quotes.length)
-        secs.push(`<section class="rd-sec"><h3>원문 핵심 발언</h3>${f.quotes.map((q) => `<blockquote><p>${esc(q.ko)}</p>${q.en ? `<cite>${esc(q.en)}</cite>` : ""}</blockquote>`).join("")}</section>`);
-      if (f.analogy) secs.push(`<section class="rd-sec rd-analogy"><h3>쉬운 비유</h3><p>${esc(f.analogy)}</p></section>`);
-      if (f.counter && f.counter.length)
-        secs.push(`<section class="rd-sec"><h3>반대 시각 · 한계</h3><ul>${f.counter.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></section>`);
-      if (f.takeaways && f.takeaways.length)
-        secs.push(`<section class="rd-sec rd-take"><h3>그래서 남는 것</h3><ul>${f.takeaways.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></section>`);
-    }
-    if (x.glossary && x.glossary.length)
-      secs.push(`<section class="rd-sec rd-gloss"><h3>용어 사전</h3><dl>${x.glossary.map((g) => `<dt>${esc(g.term)}</dt><dd>${esc(g.easy)}</dd>`).join("")}</dl></section>`);
-    if (goalChips || studyChips)
-      secs.push(`<section class="rd-sec"><h3>보드에서 이어서 보기</h3><div class="chips">${goalChips}${studyChips}</div></section>`);
-    const meta = [esc(x.source || ""), en ? "영어 원문" : "한국어", x.minutes ? `원문 약 ${esc(x.minutes)}분` : "", x.published ? `글 날짜 ${esc(shortDot(x.published))}` : "", `노출 ${esc(shortDot(x.date))}`].filter(Boolean).join(" · ");
+    const more = []
+      .concat(
+        (x.related_goals || [])
+          .map((gid) => goals.find((g) => g.id === gid))
+          .filter(Boolean)
+          .map((g) => `<a href="#/t/goal">${escK(g.title)}</a>`)
+      )
+      .concat((x.related_study_terms || []).map((t) => `<a href="#/p/note-study">${escK(t)}</a>`));
+    const kicker = [x.kind, x.topic].filter(Boolean).map(esc).join(" · ");
+    const by = [esc(x.source || ""), x.published ? escK(dot(x.published)) : "", x.minutes ? `원문 ${escK(x.minutes)}분` : "", f ? `한국어로 약 ${koMinutes(f)}분` : ""].filter(Boolean).join(" · ");
+    const body = f ? koBlocks(f).map((b) => blockHtml(b, gl)).join("") : "";
+    const close = f && f.takeaways && f.takeaways.length ? `<div class="rd-close">${f.takeaways.map((t) => `<p>${escK(t)}</p>`).join("")}</div>` : "";
+    const glossHtml = gl.length ? `<dl class="rd-gloss"><dt class="rd-label">말풀이</dt>${gl.map((g) => `<dd><b>${escK(g.term)}</b> ${escK(g.easy)}</dd>`).join("")}</dl>` : "";
     return `<a class="back" href="#/t/reads">← 읽을거리</a>
       <article class="read-detail">
-        <div class="r-top"><span class="r-topic">${esc(x.topic || "")}</span>${x.kind ? `<span class="r-kind">${esc(x.kind)}</span>` : ""}${en ? `<span class="r-badge">영어 원문 · 한국어 정리</span>` : ""}</div>
-        <h2 class="rd-title">${esc(x.title_ko || x.title)}</h2>
-        ${en && x.title_ko ? `<div class="r-orig">${esc(x.title)}</div>` : ""}
-        <div class="r-meta">${meta}</div>
-        ${x.insight ? `<p class="r-insight"><span class="k">핵심 통찰</span>${esc(x.insight)}</p>` : ""}
-        ${secs.join("")}
-        ${x.note ? `<p class="r-note">${esc(x.note)}</p>` : ""}
-        <p class="rd-orig"><a class="r-btn alt" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a></p>
-        <p class="rd-disc">이 글은 원문을 읽고 정리한 한국어 해설이에요. 투자 조언이 아니에요.</p>
+        ${kicker ? `<p class="rd-kicker">${kicker}</p>` : ""}
+        <h2 class="rd-title">${escK(x.title_ko || x.title)}</h2>
+        ${f ? `<p class="rd-dek">${escK(koDek(f))}</p>` : ""}
+        <p class="rd-by">${by}</p>
+        ${en && x.title_ko ? `<p class="rd-orig-title" lang="en">원제 · ${esc(x.title)}</p>` : ""}
+        ${x.note ? `<p class="rd-note-top">${escK(x.note)}</p>` : ""}
+        <div class="rd-body">${body}</div>
+        ${close}
+        <footer class="rd-foot">
+          ${glossHtml}
+          ${more.length ? `<p class="rd-more">이어서 보기 · ${more.join(" · ")}</p>` : ""}
+          <p class="rd-src"><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">원문 읽기 ↗</a></p>
+          <p class="rd-disc">원문을 읽고 한국어로 풀어 쓴 해설이에요. 투자 조언이 아니에요.</p>
+        </footer>
       </article>`;
   }
 
@@ -476,25 +499,36 @@
     const list = allReads().filter((x) => x.date === date);
     if (!list.length) return "";
     return `<section class="section reads-day"><h3>오늘의 읽을거리</h3>
-      <p class="reads-sub">AI 업계 흐름을 이해하는 데 도움이 되는 글 ${list.length}편입니다. 투자 조언이 아닙니다.</p>
+      <p class="reads-sub">AI 업계의 흐름을 읽는 데 도움이 되는 글 ${list.length}편이에요. 투자 조언이 아니에요.</p>
       <ul class="reads">${list.map(readCardHtml).join("")}</ul>
       <p class="reads-more"><a href="#/t/reads">지난 읽을거리 모두 보기 →</a></p></section>`;
   }
 
   // 쌓인 통찰: 읽은 글의 '그래서 남는 것'을 최신순으로 모아 보기
+  // ---------- 쌓인 통찰: 읽고 남은 것만 적어 둔 노트 ----------
+  function monthDay(iso) {
+    const m = String(iso || "").match(/^\d{4}-(\d{2})-(\d{2})/);
+    return m ? `${Number(m[1])}월 ${Number(m[2])}일` : String(iso || "");
+  }
   function insightsViewHtml(list) {
     const items = list.slice().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-    const n = items.reduce((s, x) => s + (x.ko_full && x.ko_full.takeaways ? x.ko_full.takeaways.length : x.insight ? 1 : 0), 0);
-    return `<p class="reads-sub">지금까지 읽은 글에서 남는 것 ${n}가지를 최신순으로 모았어요. 제목을 누르면 전문 해설로 가요.</p>
-      <ul class="ins-list">${items
-        .map((x) => {
-          const t = x.ko_full && x.ko_full.takeaways && x.ko_full.takeaways.length ? x.ko_full.takeaways : x.insight ? [x.insight] : [];
-          const head = esc(x.title_ko || x.title);
-          return `<li class="ins"><div class="ins-top"><span class="ins-date">${esc(shortDot(x.date))}</span><span class="r-topic">${esc(x.topic || "")}</span>${x.kind ? `<span class="r-kind">${esc(x.kind)}</span>` : ""}</div>
-            ${x.id && x.ko_full ? `<a class="ins-title" href="#/r/${esc(encodeURIComponent(x.id))}">${head}</a>` : `<a class="ins-title" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${head}</a>`}
-            <ul>${t.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></li>`;
-        })
-        .join("")}</ul>`;
+    const linesOf = (x) => (x.ko_full && x.ko_full.takeaways && x.ko_full.takeaways.length ? x.ko_full.takeaways : x.insight ? [x.insight] : []);
+    const n = items.reduce((s, x) => s + linesOf(x).length, 0);
+    const days = [];
+    items.forEach((x) => !days.includes(x.date) && days.push(x.date));
+    return `<p class="reads-sub">읽고 남은 것만 적어 뒀어요. ${n}줄이에요. 제목을 누르면 해설로 가요.</p>
+      <div class="nb">${days
+        .map(
+          (day) => `<section class="nb-day"><h3 class="nb-date">${escK(monthDay(day))}</h3>${items
+            .filter((x) => x.date === day)
+            .map((x) => {
+              const head = escK(x.title_ko || x.title);
+              const link = x.id && x.ko_full ? `href="#/r/${esc(encodeURIComponent(x.id))}"` : `href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"`;
+              return `<article class="ins"><a class="nb-title" ${link}>${head}</a><p class="nb-src">${[escK(srcShort(x.source)), x.kind ? escK(x.kind) : ""].filter(Boolean).join(" · ")}</p>${linesOf(x).map((s) => `<p class="nb-line">${escK(s)}</p>`).join("")}</article>`;
+            })
+            .join("")}</section>`
+        )
+        .join("")}</div>`;
   }
 
   function readsTabHtml() {
@@ -522,16 +556,16 @@
         : `${days
             .map((day) => {
               const items = list.filter((x) => x.date === day);
-              return `<section class="reads-group"><h3 class="reads-date">${esc(shortDot(day))} (${weekdayOf(day)})${day === today ? " · 오늘" : ""}<span>${items.length}편</span></h3><ul class="reads">${items.map(readCardHtml).join("")}</ul></section>`;
+              return `<section class="reads-group"><h3 class="reads-date">${escK(shortDot(day))} ${weekdayOf(day)}${day === today ? " · 오늘" : ""}</h3><ul class="reads">${items.map(readCardHtml).join("")}</ul></section>`;
             })
             .join("")}
       ${days.length ? "" : `<p class="empty">읽을거리가 없습니다.</p>`}`;
     return `
-      <div class="g-intro"><p>뉴스 기사가 아니라, AI 업계의 흐름과 새 트렌드를 꿰뚫어 보게 해 주는 에세이·인터뷰·분석·리포트를 골라 둡니다. 영어 글은 한국어 전문 해설을 함께 적었어요. 투자 조언이 아닙니다.</p></div>
+      <p class="reads-intro">뉴스 기사 말고, 흐름을 읽게 해 주는 글만 골라 둬요. 영어 글은 한국어 해설로 읽을 수 있어요. 투자 조언이 아니에요.</p>
       <div class="seg" role="tablist"><a href="javascript:void 0" data-rview="list" class="${view === "list" ? "on" : ""}">글 목록</a><a href="javascript:void 0" data-rview="insights" class="${view === "insights" ? "on" : ""}">쌓인 통찰</a></div>
-      <input class="search" id="search" type="search" placeholder="검색" value="${esc(ui.query)}" autocomplete="off" />
-      ${topics.length > 2 ? `<div class="tags">${topics.map((t) => `<a href="javascript:void 0" data-tag="${esc(t)}" class="${t === ui.tag ? "on" : ""}">${t === "전체" ? "주제 전체" : "#" + esc(t)}</a> `).join("")}</div>` : ""}
-      ${kinds.length > 2 ? `<div class="tags kinds">${kinds.map((k) => `<a href="javascript:void 0" data-kind="${esc(k)}" class="${k === ui.kind ? "on" : ""}">${k === "전체" ? "종류 전체" : esc(k)}</a> `).join("")}</div>` : ""}
+      <input class="search" id="search" type="search" placeholder="검색" value="${escK(ui.query)}" autocomplete="off" />
+      ${topics.length > 2 ? `<div class="tags">${topics.map((t) => `<a href="javascript:void 0" data-tag="${escK(t)}" class="${t === ui.tag ? "on" : ""}">${t === "전체" ? "전체" : escK(t)}</a> `).join("")}</div>` : ""}
+      ${kinds.length > 2 ? `<div class="tags kinds">${kinds.map((k) => `<a href="javascript:void 0" data-kind="${escK(k)}" class="${k === ui.kind ? "on" : ""}">${k === "전체" ? "모든 종류" : escK(k)}</a> `).join("")}</div>` : ""}
       ${body}`;
   }
 
@@ -727,6 +761,7 @@
     const route = parseRoute();
     const entry = route.view === "post" ? findEntry(route.id) : null;
     renderTop(route, entry);
+    document.body.classList.toggle("paper", route.view === "read" || (route.view === "list" && route.tab === "reads"));
     const main = $("#main");
     if (route.view === "read") {
       const rd = findRead(route.id);
@@ -758,6 +793,16 @@
   async function init() {
     initSwipe();
     document.addEventListener("click", (e) => {
+      const gb = e.target.closest("[data-gl]");
+      if (gb) {
+        const note = gb.nextElementSibling;
+        if (note && note.classList.contains("gl-note")) {
+          const open = note.hasAttribute("hidden");
+          if (open) note.removeAttribute("hidden"); else note.setAttribute("hidden", "");
+          gb.setAttribute("aria-expanded", String(open));
+        }
+        return;
+      }
       const t = e.target.closest("[data-tag]");
       if (t) {
         ui.tag = t.dataset.tag;
