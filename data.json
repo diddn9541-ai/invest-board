@@ -2,7 +2,7 @@
  "meta": {
   "title": "누적형 투자 게시판",
   "summary": "매일 아침 한 편씩 쌓이는 투자 게시판입니다. 오늘의 글을 읽고, 종목별 노트와 공부 노트에서 판단이 어떻게 바뀌어 왔는지 복습합니다.",
-  "updated": "2026-12-06T22:32",
+  "updated": "2026-12-06T22:36",
   "disclaimer": "봇들의 기록을 모아 정리한 것입니다. 투자 조언이 아닙니다.",
   "schema": "v3: issues(날짜별 아침글, 최신순) + notes(위키형 노트: 종목/공부/일정/복기/목표, versions 로 버전 누적). 목표(type=goal) 노트는 goals[]{id,title,category,due,due_label,confirmed,status(대기/진행/완료),result,why,good,bad,source{label,url}} 를 가지며 '목표' 탭에 체크리스트로 보임. 읽을거리(reads[]: date(KST 노출일), published, title, url, source, lang, topic, summary, why, minutes, note)는 '읽을거리' 탭과 아침글 아래 '오늘의 읽을거리' 카드에 보임. tickers/study/calendar 는 예전 구조 호환용."
  },

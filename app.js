@@ -234,6 +234,63 @@
       <nav class="main-tabs" aria-label="게시판 탭">
         ${MAIN_TABS.map((t) => `<a href="${tabHref(t.id)}" class="${t.id === active ? "on" : ""}">${esc(t.label)}</a>`).join("")}
       </nav>`;
+    revealActiveTab();
+  }
+
+  // 활성 탭이 탭 줄 가운데 오도록 가로로만 스크롤(세로 스크롤에는 영향 없음)
+  function revealActiveTab() {
+    const nav = document.querySelector(".main-tabs");
+    const on = nav && nav.querySelector("a.on");
+    if (!on) return;
+    const left = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
+    nav.scrollLeft = Math.max(0, left);
+  }
+
+  // ---------- 좌우 스와이프로 상단 탭 전환 ----------
+  // 가로로 60px 넘게, 세로 이동의 1.5배보다 크게 움직였을 때만 전환(세로 스크롤은 그대로).
+  // 가로 스크롤되는 요소(탭 줄, 칩 줄, 표, pre/code)나 입력창에서 시작한 스와이프는 무시. 글 본문(#/p/...)에서는 동작 안 함.
+  const SWIPE_MIN_DX = 60;
+  const SWIPE_RATIO = 1.5;
+  const SWIPE_MAX_MS = 1000;
+  let swipeDir = 0; // 다음 렌더 때 슬라이드 애니메이션 방향(1: 왼쪽으로 스와이프=다음 탭, -1: 이전 탭)
+
+  function inHorizontalScroller(el) {
+    for (let n = el; n && n !== document.body && n.nodeType === 1; n = n.parentElement) {
+      const tag = n.tagName;
+      if (tag === "PRE" || tag === "CODE" || tag === "TABLE" || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+      if (n.classList && (n.classList.contains("main-tabs") || n.classList.contains("chips"))) return true;
+      if (n.scrollWidth > n.clientWidth + 1) {
+        const ox = getComputedStyle(n).overflowX;
+        if (ox === "auto" || ox === "scroll") return true;
+      }
+    }
+    return false;
+  }
+
+  function initSwipe() {
+    let sx = 0, sy = 0, st = 0, tracking = false;
+    document.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1 || !DATA) { tracking = false; return; }
+      const t = e.touches[0];
+      sx = t.clientX; sy = t.clientY; st = Date.now();
+      tracking = !inHorizontalScroller(e.target);
+    }, { passive: true });
+    document.addEventListener("touchcancel", () => { tracking = false; }, { passive: true });
+    document.addEventListener("touchend", (e) => {
+      if (!tracking) return;
+      tracking = false;
+      const t = e.changedTouches && e.changedTouches[0];
+      if (!t || Date.now() - st > SWIPE_MAX_MS) return;
+      const dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.abs(dx) <= SWIPE_MIN_DX || Math.abs(dx) <= SWIPE_RATIO * Math.abs(dy)) return;
+      const route = parseRoute();
+      if (route.view !== "list") return; // 글 본문에서는 동작 안 함
+      const i = MAIN_TABS.findIndex((x) => x.id === route.tab);
+      const j = i + (dx < 0 ? 1 : -1);
+      if (i < 0 || j < 0 || j >= MAIN_TABS.length) return;
+      swipeDir = dx < 0 ? 1 : -1;
+      location.hash = tabHref(MAIN_TABS[j].id);
+    }, { passive: true });
   }
 
 
@@ -577,6 +634,12 @@
     } else {
       main.innerHTML = listHtml(route.tab);
     }
+    if (swipeDir) {
+      main.classList.remove("slide-from-right", "slide-from-left");
+      void main.offsetWidth;
+      main.classList.add(swipeDir > 0 ? "slide-from-right" : "slide-from-left");
+      swipeDir = 0;
+    }
     const m = DATA.meta || {};
     const base = m.title || "누적형 투자 게시판";
     document.title = entry ? `${entry.title} - ${base}` : base;
@@ -590,6 +653,7 @@
 
   // ---------- 시작 ----------
   async function init() {
+    initSwipe();
     document.addEventListener("click", (e) => {
       const t = e.target.closest("[data-tag]");
       if (t) {
