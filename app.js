@@ -4,6 +4,7 @@
    - notes[]   : 위키형 노트. 같은 주제는 새 글 대신 versions[] 에 버전을 추가
        { id, type: ticker|study|calendar|review|goal, title, tags[], updated, paras[](본문 평문), sections[]|terms[]|items[](원문 보존), versions[{v,date,change,by}], related[] }
    - type=goal 노트는 goals[]{id,title,category,due(YYYY-MM-DD, KST),due_label,confirmed,status(대기|진행|완료),result,why,good,bad,source{label,url}} 를 가지며 '목표' 탭에 체크리스트로 보입니다.
+   - reads[] : 읽을거리 카드. {date(KST 노출일), published, title, url(https), source, lang(ko|en), topic, summary, why, minutes, note}. 아침글 아래 '오늘의 읽을거리'와 '읽을거리' 탭에 보입니다. reads 가 없어도 동작합니다.
    - 예전 키 issues/tickers/study/calendar/bots/org 는 호환용으로 그대로 둡니다. notes 가 없으면 tickers/study 로 노트를 만듭니다. */
 (function () {
   "use strict";
@@ -15,6 +16,7 @@
   // 탭 = 글 종류. 각 탭에는 그 종류의 글만 보입니다.
   const MAIN_TABS = [
     { id: "morning", label: "아침글" },
+    { id: "reads", label: "읽을거리" },
     { id: "ticker", label: "종목" },
     { id: "study", label: "공부" },
     { id: "calendar", label: "일정" },
@@ -203,7 +205,7 @@
 
   // ---------- 라우팅 ----------
   // #/                 아침글
-  // #/t/<tab>          상단 탭: morning | ticker | study | calendar | goal | review
+  // #/t/<tab>          상단 탭: morning | reads | ticker | study | calendar | goal | review
   // #/p/<id>           본문
   // 예전 주소: #today #archive #bots -> 아침글, #tickers -> 종목, #study, #calendar, #/t/all -> 아침글
   function parseRoute() {
@@ -302,6 +304,67 @@
       ${goalListsHtml(list)}`;
   }
 
+
+  // ---------- 읽을거리 ----------
+  const READ_TOPICS = ["AI 판도", "네오클라우드", "반도체", "거시", "기업"];
+  const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
+  function allReads() {
+    return ((DATA && DATA.reads) || []).filter((x) => x && x.title && /^https?:\/\//i.test(String(x.url || "")));
+  }
+  function weekdayOf(iso) {
+    const t = Date.parse(String(iso) + "T00:00:00Z");
+    return isNaN(t) ? "" : WEEKDAY[new Date(t).getUTCDay()];
+  }
+  function readCardHtml(x) {
+    const lang = x.lang === "en" ? "영어" : "한국어";
+    const meta = [esc(x.source || ""), `<span class="r-lang">${lang}</span>`, x.minutes ? `약 ${esc(x.minutes)}분` : "", x.published ? `글 날짜 ${esc(shortDot(x.published))}` : ""]
+      .filter(Boolean)
+      .join(" · ");
+    return `<li class="read">
+      <div class="r-top"><span class="r-topic">${esc(x.topic || "")}</span></div>
+      <a class="r-title" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>
+      <div class="r-meta">${meta}</div>
+      ${x.summary ? `<p class="r-sum">${esc(x.summary)}</p>` : ""}
+      ${x.why ? `<p class="r-why"><span class="k">왜 읽나</span>${esc(x.why)}</p>` : ""}
+      ${x.note ? `<p class="r-note">${esc(x.note)}</p>` : ""}
+    </li>`;
+  }
+  // 아침글 바로 아래: 그 날짜의 읽을거리 카드
+  function readsForDayHtml(date) {
+    const list = allReads().filter((x) => x.date === date);
+    if (!list.length) return "";
+    return `<section class="section reads-day"><h3>오늘의 읽을거리</h3>
+      <p class="reads-sub">AI 업계 흐름을 이해하는 데 도움이 되는 글 ${list.length}편입니다. 투자 조언이 아닙니다.</p>
+      <ul class="reads">${list.map(readCardHtml).join("")}</ul>
+      <p class="reads-more"><a href="#/t/reads">지난 읽을거리 모두 보기 →</a></p></section>`;
+  }
+  function readsTabHtml() {
+    const base = allReads();
+    const topics = ["전체"];
+    READ_TOPICS.forEach((t) => base.some((x) => x.topic === t) && topics.push(t));
+    base.forEach((x) => x.topic && !topics.includes(x.topic) && topics.push(x.topic));
+    if (!topics.includes(ui.tag)) ui.tag = "전체";
+    let list = base;
+    if (ui.tag !== "전체") list = list.filter((x) => x.topic === ui.tag);
+    const q = ui.query.trim().toLowerCase();
+    if (q) list = list.filter((x) => JSON.stringify(x).toLowerCase().includes(q));
+    const days = [];
+    list.forEach((x) => !days.includes(x.date) && days.push(x.date));
+    days.sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
+    const today = todayKst();
+    return `
+      <div class="g-intro"><p>AI 업계가 어떻게 움직이는지 이해하는 데 도움이 되는 글을 매일 3~5편 골라 둡니다. 날짜별로 최신순이며, 링크는 새 창으로 열립니다. 투자 조언이 아닙니다.</p></div>
+      <input class="search" id="search" type="search" placeholder="검색" value="${esc(ui.query)}" autocomplete="off" />
+      ${topics.length > 2 ? `<div class="tags">${topics.map((t) => `<a href="javascript:void 0" data-tag="${esc(t)}" class="${t === ui.tag ? "on" : ""}">${t === "전체" ? "전체" : "#" + esc(t)}</a> `).join("")}</div>` : ""}
+      ${days
+        .map((day) => {
+          const items = list.filter((x) => x.date === day);
+          return `<section class="reads-group"><h3 class="reads-date">${esc(shortDot(day))} (${weekdayOf(day)})${day === today ? " · 오늘" : ""}<span>${items.length}편</span></h3><ul class="reads">${items.map(readCardHtml).join("")}</ul></section>`;
+        })
+        .join("")}
+      ${days.length ? "" : `<p class="empty">읽을거리가 없습니다.</p>`}`;
+  }
+
   // ---------- 목록 ----------
   function tabEntries(tab) {
     return ENTRIES.filter((e) => e.kind === tab);
@@ -320,6 +383,7 @@
 
   function listHtml(tab) {
     if (tab === "goal") return goalTabHtml();
+    if (tab === "reads") return readsTabHtml();
     const base = tabEntries(tab);
     const tags = hashTagsFor(tab, base);
     if (!tags.includes(ui.tag)) ui.tag = "전체";
@@ -470,6 +534,7 @@
           ${e.sources && e.sources.length ? `<p class="src">출처: ${e.sources.map(esc).join(" / ")}</p>` : ""}
         </div>
       </article>
+      ${e.kind === "morning" ? readsForDayHtml(e.date) : ""}
       ${
         versions.length
           ? `<section class="section"><h3>수정 기록</h3><ul class="history">${versions
