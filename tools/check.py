@@ -431,6 +431,51 @@ class Checker:
         self.add("goals_checklist", "FAIL" if details else "PASS", details)
 
     # ----- 5c. 읽을거리(reads) -----
+    def check_ko_full(self, kf, g, loc, goal_ids, study_terms):
+        """ko_full(한국어 전문 해설) 구조 검증. 문제 문자열 목록을 돌려준다."""
+        out = []
+        if not isinstance(kf, dict):
+            return [f"{loc}: ko_full 은 객체여야 합니다"]
+        def strs(key, lo, hi, maxlen=900):
+            v = kf.get(key)
+            if not isinstance(v, list) or not (lo <= len(v) <= hi) or not all(isinstance(t, str) and t.strip() for t in v):
+                out.append(f"{loc}: ko_full.{key} 는 비어 있지 않은 문자열 {lo}~{hi}개여야 합니다")
+            else:
+                for t in v:
+                    if len(t) > maxlen:
+                        out.append(f"{loc}: ko_full.{key} 한 항목이 너무 깁니다({maxlen}자 이내)")
+        if not str(kf.get("one_line") or "").strip():
+            out.append(f"{loc}: ko_full.one_line(한 줄 요약)이 필요합니다")
+        strs("background", 1, 3)
+        strs("counter", 1, 4)
+        strs("takeaways", 2, 4, 220)
+        if not str(kf.get("analogy") or "").strip():
+            out.append(f"{loc}: ko_full.analogy(쉬운 비유)가 필요합니다")
+        cl = kf.get("claims")
+        if not isinstance(cl, list) or not (3 <= len(cl) <= 6) or not all(isinstance(c, dict) and str(c.get("h") or "").strip() and str(c.get("p") or "").strip() for c in cl):
+            out.append(f"{loc}: ko_full.claims 는 {{h,p}} 3~6개여야 합니다")
+        qs = kf.get("quotes")
+        if not isinstance(qs, list) or not (2 <= len(qs) <= 4) or not all(isinstance(q, dict) and str(q.get("ko") or "").strip() for q in qs):
+            out.append(f"{loc}: ko_full.quotes 는 {{ko, en(선택)}} 2~4개여야 합니다")
+        else:
+            for q in qs:
+                if g.get("lang") == "en" and not str(q.get("en") or "").strip():
+                    out.append(f"{loc}: 영어 글의 quotes 에는 짧은 영어 원문(en)을 함께 적어야 합니다")
+                    break
+        gl = g.get("glossary")
+        if not isinstance(gl, list) or len(gl) < 2 or not all(isinstance(t, dict) and str(t.get("term") or "").strip() and str(t.get("easy") or "").strip() for t in gl):
+            out.append(f"{loc}: glossary 는 {{term, easy}} 2개 이상이어야 합니다")
+        total = len(json.dumps(kf, ensure_ascii=False))
+        if total < 1400:
+            out.append(f"{loc}: ko_full 이 너무 짧습니다(한국어 약 1,000자 이상 필요, 현재 JSON {total}자)")
+        for gid in g.get("related_goals") or []:
+            if gid not in goal_ids:
+                out.append(f"{loc}: related_goals 의 목표 id 를 찾을 수 없습니다: {gid}")
+        for t in g.get("related_study_terms") or []:
+            if t not in study_terms:
+                out.append(f"{loc}: related_study_terms 의 용어가 공부 노트에 없습니다: {t}")
+        return out
+
     def check_reads(self) -> None:
         details: list[str] = []
         warns: list[str] = []
@@ -445,6 +490,9 @@ class Checker:
             return
         per_day: dict[str, int] = {}
         urls: set[str] = set()
+        ids_seen: set[str] = set()
+        goal_ids = {gg.get("id") for n in (d.get("notes") or []) if n.get("type") == "goal" for gg in (n.get("goals") or [])}
+        study_terms = {t.get("term") for n in (d.get("notes") or []) if n.get("id") == "note-study" for t in (n.get("terms") or [])}
         for i, g in enumerate(reads):
             loc = f"reads[{i}]"
             if not isinstance(g, dict):
@@ -498,10 +546,30 @@ class Checker:
                     details.append(f"{loc}: ko_points 는 비어 있지 않은 문자열 3~5개여야 합니다")
                 else:
                     for j, t in enumerate(kp):
-                        if len(t) > 220:
-                            details.append(f"{loc}: ko_points[{j}] 가 너무 깁니다 (220자 이내)")
+                        if len(t) > 110:
+                            details.append(f"{loc}: ko_points[{j}] 가 너무 깁니다 (110자 이내, 짧고 쉽게)")
                         if not re.search(r"[가-힣]", t):
                             details.append(f"{loc}: ko_points[{j}] 가 한국어가 아닙니다")
+            rid = str(g.get("id") or "")
+            if not re.match(r"^r-[0-9a-z-]+$", rid):
+                details.append(f"{loc}: id 가 필요합니다(r-날짜-짧은이름, 소문자·숫자·-): {rid!r}")
+            elif rid in ids_seen:
+                details.append(f"{loc}: id 가 중복입니다: {rid}")
+            ids_seen.add(rid)
+            kf = g.get("ko_full")
+            is_today = date == updated
+            if g.get("lang") == "en" and is_today and not kf:
+                details.append(f"{loc}: 오늘 날짜의 영어 글에는 ko_full(한국어 전문 해설)이 필요합니다")
+            if kf is not None:
+                for m in self.check_ko_full(kf, g, loc, goal_ids, study_terms):
+                    details.append(m)
+                kb = json.dumps(kf, ensure_ascii=False) + " " + json.dumps(g.get("glossary") or [], ensure_ascii=False)
+                for pat, label in ((READ_BAD_RE, "소유·개인금융 표현"), (ADVICE_RE, "매수·매도 권유")):
+                    found = pat.findall(kb)
+                    if found:
+                        details.append(f"{loc}: ko_full 에 {label} 이 있습니다: {sorted(set(found))}")
+            elif g.get("lang") == "en" and is_today:
+                pass
             if len(str(g.get("summary") or "")) > 330:
                 details.append(f"{loc}: summary 가 너무 깁니다 (330자 이내, 쉬운 1~2문장)")
             if len(str(g.get("why") or "")) > 140:
@@ -528,8 +596,8 @@ class Checker:
         if updated and not per_day.get(updated):
             details.append(f"오늘({updated}) 읽을거리가 없습니다. 3~5편을 추가하세요")
         app = self.files.get("app.js", "")
-        if "readsTabHtml" not in app or "readsForDayHtml" not in app or "ko_points" not in app:
-            details.append("app.js 에 읽을거리 렌더러(readsTabHtml/readsForDayHtml)가 없습니다")
+        if "readsTabHtml" not in app or "readsForDayHtml" not in app or "ko_points" not in app or "readDetailHtml" not in app or "insightsViewHtml" not in app:
+            details.append("app.js 에 읽을거리 렌더러(readsTabHtml/readsForDayHtml/readDetailHtml/insightsViewHtml)가 없습니다")
         if os.environ.get("CHECK_URLS") == "1":
             import urllib.error
             import urllib.request
